@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.35.0] – 2026-12-01
+
+### Neu
+- **Schulung** als neue Art – eintragen, beantragen (auch in der Jahresansicht) und im Kalender sehen. Ein
+  Schulungstag zählt wie ein kompletter Arbeitstag: Das Tagessoll wird als Arbeitszeit angerechnet (halber Tag: die
+  Hälfte), zusätzlich gestempelte Zeit kommt dazu. Im Monatsbericht steht z. B. „Schulung (8:00 h angerechnet)“.
+  Der Import erkennt auch „Fortbildung“, „Weiterbildung“ und „Training“.
+
 ## [0.34.0] – 2026-12-01
 
 ### Neu
@@ -487,6 +495,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.35.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.35.0
 [0.34.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.34.0
 [0.33.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.33.0
 [0.32.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.32.0

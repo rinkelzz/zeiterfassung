@@ -40,6 +40,7 @@ ABSENCE_KINDS = {
     "berufsschule": "Berufsschule",
     "elternzeit": "Elternzeit",
     "kind_krank": "Kind krank",
+    "schulung": "Schulung",
 }
 # Gesundheitsdaten: im Abwesenheitskalender für Kollegen ohne volle Rechte nur als „abwesend“
 SICK_KINDS = {"krank", "kind_krank"}
@@ -47,6 +48,9 @@ SICK_KINDS = {"krank", "kind_krank"}
 # Berufsschule: zählt als Arbeitszeit (Soll gilt als erfüllt); Elternzeit: kein Soll, kein Urlaubsverbrauch
 # Kind krank: wie Krank (Soll entfällt, kein Urlaubsverbrauch)
 ZERO_TARGET_KINDS = {"urlaub", "krank", "bildungsurlaub", "feiertag", "sonstiges", "berufsschule", "elternzeit", "kind_krank"}
+# Schulung: Soll bleibt, das Tagessoll wird als Arbeitszeit gutgeschrieben (halber Tag: die Hälfte);
+# zusätzlich gestempelte Zeit kommt oben drauf
+CREDIT_KINDS = {"schulung"}
 MIN_BREAK_S = 15 * 60  # nach ArbZG zählen nur Pausen ab 15 Minuten
 BREAK_MODES = {"none": "kein Abzug", "arbzg": "nach ArbZG (6 h → 30 min, 9 h → 45 min)", "fixed": "fester Abzug pro Arbeitstag",
                "threshold": "ab einer Arbeitszeit"}
@@ -343,7 +347,7 @@ def compute_report(
         if kind in ZERO_TARGET_KINDS:
             target = regular / 2 if half else 0.0
             label = ABSENCE_KINDS[kind] + (" (½)" if half else "")
-        elif kind:  # gleittag / mehrarbeit: Soll bleibt
+        elif kind:  # gleittag / mehrarbeit / schulung: Soll bleibt
             target = 0.0 if holiday else regular
             label = ABSENCE_KINDS.get(kind, kind) + (" (½)" if half else "")
         elif holiday:
@@ -353,6 +357,11 @@ def compute_report(
 
         before_start = t_start is not None and d < t_start
         counts = not before_start and d <= today
+        credit = 0.0
+        if kind in CREDIT_KINDS and not holiday and counts:
+            credit = regular / 2 if half else regular
+        stamped = worked
+        worked += credit
         if not counts:  # Zukunft und Zeit vor Erfassungsbeginn zählen nicht
             target = 0.0
         diff = worked - target if (counts or worked) else 0.0
@@ -382,8 +391,8 @@ def compute_report(
         tot["vacation"] += vac if d <= today else 0
         warnings = []
         if warn_on and not before_start:
-            if worked > MAX_DAY_S:
-                warnings.append({"code": "max10", "text": f"über 10 h ({fmt_duration(worked)} h)"})
+            if stamped > MAX_DAY_S:  # gutgeschriebene Schulungszeit zählt hier nicht mit
+                warnings.append({"code": "max10", "text": f"über 10 h ({fmt_duration(stamped)} h)"})
             if d in rest_short:
                 warnings.append({"code": "rest11", "text": f"Ruhezeit nur {fmt_duration(rest_short[d])} h"})
         tot["warnings"] += len(warnings)
@@ -429,6 +438,7 @@ def compute_report(
                 "travel_min": travel_per_day.get(d, 0),
                 "target_s": int(target),
                 "worked_s": int(worked),
+                "credit_s": int(credit),
                 "break_deducted_s": int(deducted),
                 "diff_s": int(diff),
                 "target": fmt_duration(target),

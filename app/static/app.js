@@ -826,7 +826,7 @@ function ovlHtml(r) {
 
 // ---------- Abwesenheitskalender ----------
 const TM_SHORT = { urlaub: "U", krank: "K", gleittag: "G", mehrarbeit: "Ü", bildungsurlaub: "B", sonstiges: "S",
-                   berufsschule: "BS", elternzeit: "EZ", kind_krank: "KK", abwesend: "A" };
+                   berufsschule: "BS", elternzeit: "EZ", kind_krank: "KK", schulung: "SCH", abwesend: "A" };
 async function loadTeam() {
   $("tmErr").textContent = "";
   if (!state.teamMonth) state.teamMonth = state.month || todayIso().slice(0, 7);

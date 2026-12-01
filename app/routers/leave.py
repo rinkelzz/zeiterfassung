@@ -21,7 +21,7 @@ from ..timeutil import daterange, local_iso, now_utc_str
 from .requests import _mail
 
 router = APIRouter(prefix="/api/v1/leave", tags=["Urlaubsanträge"])
-KINDS = ("urlaub", "gleittag", "mehrarbeit", "bildungsurlaub", "sonstiges", "kind_krank")
+KINDS = ("urlaub", "gleittag", "mehrarbeit", "bildungsurlaub", "sonstiges", "kind_krank", "schulung")
 STATUS = ("offen", "genehmigt", "abgelehnt", "zurueckgezogen")
 SELECT = ("SELECT l.*, u.display_name, u.manager_id, d.display_name AS decided_by_name, "
           "m.display_name AS manager_name FROM leave_requests l JOIN users u ON u.id = l.user_id "

@@ -209,7 +209,7 @@ def _dur(s: float, signed: bool = False) -> str:
 def _day_note(d: Dict) -> str:
     parts = []
     if d["absence_label"]:
-        parts.append(d["absence_label"])
+        parts.append(d["absence_label"] + (f" ({fmt_duration(d['credit_s'])} h angerechnet)" if d.get("credit_s") else ""))
     elif d["holiday"]:
         parts.append(d["holiday"])
     if d["overtime_day"]:

@@ -200,3 +200,38 @@ def test_patch_weekly_hours_changes_current_entry_only(admin):
     s = {x["valid_from"]: x["weekly_hours"] for x in admin.get(f"/api/v1/users/{uid}/schedules").json()}
     assert s == {None: 40, "2026-10-01": 32}
     assert report(admin, uid, "2026-09-28", "2026-09-28")["days"][0]["target"] == "8:00"
+
+
+def test_schulung_counts_as_workday(admin):
+    """Schulung: Tagessoll wird als Arbeitszeit gutgeschrieben, gestempelte Zeit kommt dazu, halber Tag = halbes Soll."""
+    admin.patch("/api/v1/settings", json={"break_mode": "none"})
+    uid = new_user(admin, "susi", weekly_hours=40)
+    for day, half in (("2026-03-02", False), ("2026-03-03", False), ("2026-03-04", True), ("2026-03-07", False)):
+        r = admin.post("/api/v1/absences", json={"user_id": uid, "from_day": day, "to_day": day, "kind": "schulung",
+                                                 "half_day": half})
+        assert r.status_code in (200, 201), r.text
+    entry(admin, uid, "2026-03-03T15:00", "2026-03-03T18:00")   # Schulung + 3 h
+    entry(admin, uid, "2026-03-04T12:00", "2026-03-04T16:00")   # halbe Schulung + 4 h
+    rep = report(admin, uid, "2026-03-02", "2026-03-07")
+    d = {x["date"]: x for x in rep["days"]}
+    assert (d["2026-03-02"]["worked"], d["2026-03-02"]["target"], d["2026-03-02"]["diff_s"]) == ("8:00", "8:00", 0)
+    assert d["2026-03-02"]["absence_label"] == "Schulung" and d["2026-03-02"]["credit_s"] == 8 * 3600
+    assert (d["2026-03-03"]["worked"], d["2026-03-03"]["diff"]) == ("11:00", "3:00")
+    assert (d["2026-03-04"]["worked"], d["2026-03-04"]["diff_s"]) == ("8:00", 0)
+    assert d["2026-03-07"]["worked_s"] == 0  # Samstag: nichts gutgeschrieben
+    assert not d["2026-03-03"]["warnings"]  # 11 h inkl. Schulung, aber nur 3 h gestempelt
+    # Zukunft: nichts gutschreiben
+    admin.post("/api/v1/absences", json={"user_id": uid, "from_day": "2030-03-04", "to_day": "2030-03-04", "kind": "schulung"})
+    assert report(admin, uid, "2030-03-04", "2030-03-04")["days"][0]["diff_s"] == 0
+    assert "schulung" in admin.get("/api/v1/settings").json()["absence_kinds"]
+
+
+def test_schulung_can_be_requested(admin):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    new_user(admin, "schuler", weekly_hours=40)
+    with TestClient(app) as c:
+        c.post("/api/v1/auth/login", json={"username": "schuler", "password": "geheim123"})
+        r = c.post("/api/v1/leave", json={"kind": "schulung", "from_day": "2030-06-03", "to_day": "2030-06-04"})
+        assert r.status_code == 201, r.text
+        assert r.json()["kind_label"] == "Schulung" and r.json()["days"] == 2
