@@ -115,6 +115,7 @@ async function start() {
   state.year = state.year || now.getFullYear();
   if (isAdmin()) await loadUsers();
   $("ySelKind").innerHTML = Object.entries(state.settings.absence_kinds).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  $("ySelRqKind").innerHTML = $("lvKind").innerHTML;  // gleiche Arten wie „Urlaub beantragen“
   const [wanted, wantedSec] = ((location.hash || "").slice(1) || store.get("tab") || "home").split("/");
   if (wantedSec) store.set("asec", wantedSec);
   try { const lc = await api("leave/count"); state.canDecide = lc.can_decide; state.canCalendar = lc.can_calendar; }
@@ -974,12 +975,24 @@ const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "A
 
 async function loadYear() {
   $("yLabel").textContent = state.year;
-  const rep = await api(`reports/year?user_id=${state.uid}&year=${state.year}`);
+  const own = state.uid === state.me.id;
+  const [rep, reqs] = await Promise.all([api(`reports/year?user_id=${state.uid}&year=${state.year}`),
+                                         own && !isAdmin() ? api("leave?status=offen") : Promise.resolve([])]);
   state.yearDays = Object.fromEntries(rep.days.map(d => [d.date, d]));
+  state.yearVac = rep.vacation;
+  // offene eigene Anträge: Tag → Antrag (nur Arbeitstage ohne Eintrag)
+  state.yearReqs = reqs;
+  state.reqByDay = {};
+  for (const r of reqs) {
+    for (const [iso, info] of Object.entries(state.yearDays)) {
+      if (iso >= r.from && iso <= r.to && info.workday && !info.absence) state.reqByDay[iso] = r;
+    }
+  }
   const kinds = state.settings.absence_kinds;
   $("yLegend").innerHTML = Object.entries(kinds).map(([k, v]) => `<span><i class="k-${k}"></i>${esc(v)}</span>`).join("") +
     '<span><i style="background:var(--weekend)"></i>frei / Wochenende</span>' +
-    '<span><i style="background:radial-gradient(circle at 50% 75%, var(--accent) 2px, var(--card) 2.5px)"></i>gearbeitet</span>';
+    '<span><i style="background:radial-gradient(circle at 50% 75%, var(--accent) 2px, var(--card) 2.5px)"></i>gearbeitet</span>' +
+    (reqs.length ? '<span><i style="background:repeating-linear-gradient(135deg, var(--k-urlaub) 0 3px, transparent 3px 6px);box-shadow:inset 0 0 0 1.5px var(--k-urlaub)"></i>beantragt (offen)</span>' : "");
   const today = todayIso();
   let html = "";
   for (let m = 0; m < 12; m++) {
@@ -998,8 +1011,11 @@ async function loadYear() {
       if (info.worked_s) cls.push("worked");
       if (info.before_start) cls.push("pre");
       if (iso === today) cls.push("today");
-      const title = [deDate(iso), info.absence_label || info.holiday, info.worked_s ? info.worked + " h gearbeitet" : ""].filter(Boolean).join(" · ");
-      cells += `<div class="${cls.join(" ")}" data-date="${iso}" title="${esc(title)}">${d}</div>`;
+      const rq = state.reqByDay[iso];
+      if (rq) { cls.push("req"); if (rq.half_day) cls.push("half"); }
+      const title = [deDate(iso), info.absence_label || info.holiday, rq ? `${rq.kind_label} – beantragt` : "",
+                     info.worked_s ? info.worked + " h gearbeitet" : ""].filter(Boolean).join(" · ");
+      cells += `<div class="${cls.join(" ")}" data-date="${iso}" title="${esc(title)}"${rq ? ` style="--rq:var(--k-${rq.kind})"` : ""}>${d}</div>`;
     }
     html += `<div class="mon"><h4>${MONTHS[m]}</h4><div class="g">${cells}</div></div>`;
   }
@@ -1031,26 +1047,60 @@ function paintSel() {
   $$("#yGrid .cell.d").forEach(c => c.classList.toggle("sel", !!r && c.dataset.date >= r[0] && c.dataset.date <= r[1]));
 }
 
+// Darf in der Jahresansicht markiert werden? Admins: eintragen · Mitarbeiter (eigene Ansicht): beantragen
+const canSelectYear = () => isAdmin() || (state.me && state.uid === state.me.id);
+
 function showSelBar() {
   const r = selRange();
   if (!r) { $("ySel").classList.add("hidden"); return; }
+  const bar = $("ySel");
   const dates = Object.keys(state.yearDays).filter(d => d >= r[0] && d <= r[1]);
   const work = dates.filter(d => state.yearDays[d].workday && state.yearDays[d].absence !== "feiertag").length;
-  $("ySelText").innerHTML = (r[0] === r[1] ? `<b>${deDate(r[0])}</b>` : `<b>${deShort(r[0])} – ${deDate(r[1])}</b>`) +
-    ` · ${dates.length} Tag${dates.length === 1 ? "" : "e"}, davon ${work} Arbeitstag${work === 1 ? "" : "e"}` +
-    (sel.pending ? ' <span class="muted small">– letzten Tag antippen oder direkt eintragen</span>' : "");
+  const span = r[0] === r[1] ? `<b>${deDate(r[0])}</b>` : `<b>${deShort(r[0])} – ${deDate(r[1])}</b>`;
+  const rq = !isAdmin() && r[0] === r[1] ? state.reqByDay[r[0]] : null;
+  bar.classList.remove("mode-admin", "mode-req", "mode-wd");
+  $("ySelInfo").textContent = "";
+  if (rq) {
+    // offenen Antrag angetippt
+    bar.classList.add("mode-wd");
+    state.selReq = rq;
+    $("ySelText").innerHTML = `<b>${esc(rq.kind_label)} ${esc(rq.span)}</b> · ${fmtDays(rq.days)} ${rq.days === 1 ? "Tag" : "Tage"} · beantragt, noch offen`;
+    bar.classList.remove("hidden");
+    return;
+  }
+  bar.classList.add(isAdmin() ? "mode-admin" : "mode-req");
+  $("ySelText").innerHTML = span + ` · ${dates.length} Tag${dates.length === 1 ? "" : "e"}, davon ${work} Arbeitstag${work === 1 ? "" : "e"}` +
+    (sel.pending ? ' <span class="muted small">– letzten Tag antippen oder direkt ' + (isAdmin() ? "eintragen" : "beantragen") + "</span>" : "");
   $("ySelHalf").checked = false;
-  $("ySel").classList.remove("hidden");
+  if (!isAdmin()) updateSelInfo();
+  bar.classList.remove("hidden");
 }
 
-function clearSel() { sel.a = sel.b = null; sel.pending = false; paintSel(); $("ySel").classList.add("hidden"); }
+// „Resturlaub danach“ – berücksichtigt offene Anträge und die Auswahl
+function updateSelInfo() {
+  const r = selRange(), v = state.yearVac;
+  if (!r || isAdmin() || $("ySelRqKind").value !== "urlaub" || !v) { $("ySelInfo").textContent = ""; return; }
+  const free = Object.keys(state.yearDays).filter(d => d >= r[0] && d <= r[1]).filter(d => {
+    const i = state.yearDays[d];
+    return i.workday && !i.absence && !i.holiday && !state.reqByDay[d];
+  }).length;
+  const n = $("ySelHalf").checked ? Math.min(free, 1) * 0.5 : free;
+  const open = (state.yearReqs || []).filter(q => q.kind === "urlaub" && q.from.slice(0, 4) === String(state.year))
+    .reduce((a, q) => a + q.days, 0);
+  const after = v.remaining - open - n;
+  $("ySelInfo").innerHTML = `Resturlaub danach: <b class="${after < 0 ? "neg" : ""}">${fmtDays(after)} Tage</b>` +
+    (open ? ` <span class="muted">(inkl. ${fmtDays(open)} Tage aus offenen Anträgen)</span>` : "") +
+    (state.me.manager_name ? ` · der Antrag geht an ${esc(state.me.manager_name)}` : " · der Antrag geht an die Administratoren");
+}
+
+function clearSel() { sel.a = sel.b = null; sel.pending = false; state.selReq = null; paintSel(); $("ySel").classList.add("hidden"); }
 
 function setupYearSelection() {
   const grid = $("yGrid");
   grid.addEventListener("pointerdown", e => {
     sel.ptype = e.pointerType;
     const c = e.target.closest(".cell.d");
-    if (!c || !isAdmin() || e.pointerType !== "mouse") return;
+    if (!c || !canSelectYear() || e.pointerType !== "mouse") return;
     e.preventDefault();
     sel.dragging = true; sel.pending = false; sel.a = sel.b = c.dataset.date; paintSel();
   });
@@ -1061,10 +1111,11 @@ function setupYearSelection() {
   });
   document.addEventListener("pointerup", () => { if (sel.dragging) { sel.dragging = false; showSelBar(); } });
   grid.addEventListener("click", e => {
-    if (!isAdmin() || sel.ptype === "mouse") return;
+    if (!canSelectYear() || sel.ptype === "mouse") return;
     const c = e.target.closest(".cell.d");
     if (!c) return;
-    if (!sel.pending) { sel.a = sel.b = c.dataset.date; sel.pending = true; }
+    if (!sel.pending && !isAdmin() && state.reqByDay[c.dataset.date]) { sel.a = sel.b = c.dataset.date; sel.pending = false; }
+    else if (!sel.pending) { sel.a = sel.b = c.dataset.date; sel.pending = true; }
     else { sel.b = c.dataset.date; sel.pending = false; }
     paintSel(); showSelBar();
   });
@@ -1077,6 +1128,24 @@ function setupYearSelection() {
       okMsg($("yErr"), `${res.days} Tag${res.days === 1 ? "" : "e"} eingetragen` + (res.skipped ? `, ${res.skipped} freie Tage übersprungen` : ""));
     } catch (e) { $("yErr").textContent = e.message; }
   };
+  $("ySelReq").onclick = async () => {
+    const r = selRange(); $("yErr").textContent = "";
+    try {
+      const res = await api("leave", { method: "POST", body: { kind: $("ySelRqKind").value, from_day: r[0], to_day: r[1],
+        half_day: $("ySelHalf").checked, note: $("ySelNote").value.trim() || null } });
+      $("ySelNote").value = "";
+      clearSel(); await loadYear(); refreshRequestCount();
+      okMsg($("yErr"), `Beantragt: ${res.span} (${fmtDays(res.days)} ${res.days === 1 ? "Tag" : "Tage"}). Du siehst den Antrag gestreift im Kalender.`);
+    } catch (e) { $("yErr").textContent = e.message; }
+  };
+  $("ySelWd").onclick = async () => {
+    const rq = state.selReq; $("yErr").textContent = "";
+    if (!rq || !confirm(`Antrag ${rq.kind_label} ${rq.span} zurücknehmen?`)) return;
+    try { await api(`leave/${rq.id}/withdraw`, { method: "POST" }); clearSel(); await loadYear(); okMsg($("yErr"), "Antrag zurückgenommen."); }
+    catch (e) { $("yErr").textContent = e.message; }
+  };
+  $("ySelRqKind").onchange = updateSelInfo;
+  $("ySelHalf").addEventListener("change", updateSelInfo);
   $("ySelDel").onclick = async () => {
     const r = selRange(); $("yErr").textContent = "";
     try {

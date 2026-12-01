@@ -96,7 +96,13 @@ body.is-admin .cell.d { cursor: pointer; }
 .cell.half { background-image: linear-gradient(135deg, transparent 50%, var(--card) 50%) !important; }
 .cell.today { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cell.pre { opacity: .45; }
+.cell.req { background: repeating-linear-gradient(135deg, var(--rq) 0 4px, transparent 4px 8px);
+            box-shadow: inset 0 0 0 1.5px var(--rq); }
 .cell.sel { background: var(--k-sel) !important; color: var(--accent-ink) !important; }
+.selbar.mode-admin .ymReq, .selbar.mode-admin .ymWd,
+.selbar.mode-req .ymAdmin, .selbar.mode-req .ymWd,
+.selbar.mode-wd .ymAdmin, .selbar.mode-wd .ymReq, .selbar.mode-wd .ymEdit { display: none; }
+body.is-admin .nonadmin { display: none; }
 .k-urlaub { background: var(--k-urlaub); } .k-krank { background: var(--k-krank); }
 .k-bildungsurlaub { background: var(--k-bildungsurlaub); } .k-gleittag { background: var(--k-gleittag); }
 .k-mehrarbeit { background: var(--k-mehrarbeit); } .k-feiertag { background: var(--k-feiertag); }

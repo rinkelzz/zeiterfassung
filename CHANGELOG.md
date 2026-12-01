@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.34.0] – 2026-12-01
+
+### Neu
+- **Urlaub direkt in der Jahresansicht beantragen** – Mitarbeiter markieren die Tage im Jahreskalender (am PC mit
+  der Maus ziehen, am Handy ersten und letzten Tag antippen) und stellen den Antrag über die Leiste darüber: Art,
+  halber Tag, Bemerkung. Für Urlaub zeigt die Leiste gleich den Resturlaub danach – inklusive offener Anträge.
+- Offene Anträge erscheinen in der Jahresansicht **gestreift** in der Farbe der Art. Antippen zeigt den Antrag,
+  der sich dort auch zurücknehmen lässt.
+- Admins tragen in der Jahresansicht weiterhin direkt ein, ohne Antrag.
+
 ## [0.33.0] – 2026-11-17
 
 ### Neu
@@ -477,6 +487,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.34.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.34.0
 [0.33.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.33.0
 [0.32.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.32.0
 [0.31.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.31.0

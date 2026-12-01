@@ -183,15 +183,22 @@
       <div class="legend" id="yLegend"></div>
       <div id="ySel" class="selbar hidden">
         <span id="ySelText"></span>
-        <select id="ySelKind"></select>
-        <label class="inline"><input type="checkbox" id="ySelHalf"> halber Tag</label>
-        <button class="primary" id="ySelSet">Eintragen</button>
-        <button id="ySelDel">Entfernen</button>
+        <select id="ySelKind" class="ymAdmin"></select>
+        <select id="ySelRqKind" class="ymReq"></select>
+        <label class="inline ymEdit"><input type="checkbox" id="ySelHalf"> halber Tag</label>
+        <input id="ySelNote" class="ymReq" placeholder="Bemerkung (optional)" maxlength="300" style="width:200px">
+        <button class="primary ymAdmin" id="ySelSet">Eintragen</button>
+        <button class="ymAdmin" id="ySelDel">Entfernen</button>
+        <button class="primary ymReq" id="ySelReq">Beantragen</button>
+        <button class="ymWd" id="ySelWd">Antrag zurücknehmen</button>
         <button id="ySelCancel">Abbrechen</button>
+        <span id="ySelInfo" class="muted small" style="flex-basis:100%"></span>
       </div>
       <div class="err" id="yErr"></div>
       <div id="yGrid" class="yeargrid"></div>
-      <p class="muted small admin hidden">Mit der Maus über mehrere Tage ziehen – am Handy ersten und letzten Tag antippen. Wochenenden und Feiertage werden bei Zeiträumen automatisch übersprungen.</p>
+      <p class="muted small">Urlaub direkt hier <span class="admin hidden">eintragen</span><span class="nonadmin">beantragen</span>:
+        mit der Maus über die Tage ziehen – am Handy ersten und letzten Tag antippen. Wochenenden und Feiertage werden automatisch
+        übersprungen.<span class="nonadmin"> Gestreifte Tage sind beantragt und noch offen – antippen, um den Antrag anzusehen oder zurückzunehmen.</span></p>
       <div class="stats" id="yStats"></div>
     </section>
   </div>
