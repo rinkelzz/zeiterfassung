@@ -124,7 +124,8 @@ def test_clock_out_hint(admin):
     uid = r.json()["id"]
     admin.patch("/api/v1/settings", json={"break_mode": "actual"})
     try:
-        start = (datetime.now(timezone.utc) - timedelta(hours=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        from app.timeutil import to_utc_str
+        start = to_utc_str(datetime.now(timezone.utc) - timedelta(hours=7))
         from app.db import connect
         with connect() as conn:
             conn.execute("INSERT INTO entries(user_id, start_utc, end_utc, source, created_at, updated_at) "
