@@ -10,6 +10,24 @@
 <script src="static/theme.js?v={{v}}"></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Strich-Icons (Lucide, ISC-Lizenz) – einheitlich 1.5 px, Farbe = Textfarbe -->
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-file-pen" viewBox="0 0 24 24"><path d="M12.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v9.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M13.4 15.6a1 1 0 1 0-3-3l-5 5a2 2 0 0 0-.5.85l-.84 2.87a.5.5 0 0 0 .62.62l2.87-.84a2 2 0 0 0 .85-.5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-tablet" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+  </defs>
+</svg>
+
 
 <section id="loginView" class="card login hidden">
   <h1 class="brand" style="margin:0;font-size:20px"><img class="brandLogo hidden" alt=""><span class="brandName">Zeiterfassung</span></h1>
@@ -103,14 +121,14 @@
             <button class="dl" data-scope="month" data-fmt="pdf" title="Arbeitszeitnachweis als PDF">PDF</button>
             <button class="dl" data-scope="month" data-fmt="xlsx" title="Als Excel-Datei">Excel</button>
             <button id="csvBtn" title="Rohdaten als CSV">CSV</button>
-            <button class="mailRep" data-scope="month" title="Bericht per Mail schicken">✉ Mail</button>
+            <button class="mailRep" data-scope="month" title="Bericht per Mail schicken"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Mail</button>
           </span>
         </div>
       </div>
-      <div class="row" id="mClosing" style="margin-top:4px"></div>
+      <div class="row" id="mClosing"></div>
       <div class="err" id="mMsg"></div>
       <div class="stats" id="mStats"></div>
-      <div class="row" id="mWarn" style="margin-bottom:6px"></div>
+      <div class="row" id="mWarn"></div>
       <div class="scroll"><table id="mTable" class="month"></table></div>
       <p class="muted small" id="empTip">Falsche Zeit oder Stempeln vergessen? Auf den Tag tippen und eine Korrektur beantragen –
         die Verwaltung entscheidet, du bekommst Bescheid.</p>
@@ -177,7 +195,7 @@
           <span class="btngroup">
             <button class="dl" data-scope="year" data-fmt="pdf" title="Jahresübersicht als PDF">PDF</button>
             <button class="dl" data-scope="year" data-fmt="xlsx" title="Als Excel-Datei mit allen Monaten">Excel</button>
-            <button class="mailRep" data-scope="year" title="Jahresübersicht per Mail schicken">✉ Mail</button>
+            <button class="mailRep" data-scope="year" title="Jahresübersicht per Mail schicken"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Mail</button>
           </span>
         </div>
       </div>
@@ -207,14 +225,14 @@
   <!-- VERWALTUNG -->
   <div data-page="admin" class="page hidden">
     <nav class="subnav" id="adminNav" aria-label="Verwaltung">
-      <button data-asec="mitarbeiter">👥 Mitarbeiter</button>
-      <button data-asec="antraege">📝 Anträge <span class="badge hidden" id="badgeAntraege"></span></button>
-      <button data-asec="abschluss" title="Monatsabschluss">🔒 Abschluss</button>
-      <button data-asec="kiosk">📟 Kiosk &amp; Filialen</button>
-      <button data-asec="einstellungen">⚙️ Einstellungen</button>
-      <button data-asec="mail" title="Berichte per Mail, Mailserver">✉️ Mail</button>
-      <button data-asec="system" title="Datensicherung, Updates, CSV-Import">💾 Sicherung &amp; Updates</button>
-      <button data-asec="protokoll">📜 Protokoll</button>
+      <button data-asec="mitarbeiter"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>Mitarbeiter</button>
+      <button data-asec="antraege"><svg class="ic" aria-hidden="true"><use href="#i-file-pen"/></svg>Anträge <span class="badge hidden" id="badgeAntraege"></span></button>
+      <button data-asec="abschluss" title="Monatsabschluss"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Abschluss</button>
+      <button data-asec="kiosk"><svg class="ic" aria-hidden="true"><use href="#i-tablet"/></svg>Kiosk &amp; Filialen</button>
+      <button data-asec="einstellungen"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Einstellungen</button>
+      <button data-asec="mail" title="Berichte per Mail, Mailserver"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Mail</button>
+      <button data-asec="system" title="Datensicherung, Updates, CSV-Import"><svg class="ic" aria-hidden="true"><use href="#i-drive"/></svg>Sicherung &amp; Updates</button>
+      <button data-asec="protokoll"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg>Protokoll</button>
     </nav>
 
     <section class="card asec" data-asec="mitarbeiter">
@@ -260,7 +278,7 @@
       <h2>Monatszusammenfassung</h2>
       <p class="muted small" style="margin-top:0">Stunden, Kontostände, Urlaub, Krankheitstage und weitere Abwesenheiten mit Datum –
         für alle Mitarbeiter, einen Verteiler oder eine Filiale. Gedacht z. B. fürs Steuerbüro oder die Lohnbuchhaltung. Verteiler und
-        automatischen Versand am 1. des Monats richtest du unter <a href="#" id="sumToMail">✉️ Mail</a> ein.</p>
+        automatischen Versand am 1. des Monats richtest du unter <a href="#" id="sumToMail">Mail</a> ein.</p>
       <div class="row">
         <label>Monat <input type="month" id="sumMonth"></label>
         <label>für <select id="sumScope"></select></label>
@@ -361,7 +379,7 @@
             <label>erinnern nach (Stunden, 0 = aus) <input id="setOpenLimit" type="number" min="0" max="48" step="0.5" class="w80"></label>
             <label class="inline"><input type="checkbox" id="setOpenAuto"> danach um Mitternacht automatisch beenden</label>
           </div>
-          <p class="muted small">Erinnerung per Mail an Mitarbeiter und Admins. Automatisch beendete Tage sind mit „⚠ bitte prüfen“ markiert.</p>
+          <p class="muted small">Erinnerung per Mail an Mitarbeiter und Admins. Automatisch beendete Tage sind mit „bitte prüfen“ markiert.</p>
         </fieldset>
         <fieldset><legend>Anmeldung mit DSM-Konten</legend>
           <label class="inline"><input type="checkbox" id="setDsmLogin"> Login mit DSM-Benutzer und -Passwort erlauben</label>
@@ -602,7 +620,7 @@
     <p class="muted small" id="docsHint" style="text-align:center">Technische Schnittstelle: <a href="docs">API-Dokumentation</a></p>
   </div>
 </main>
-<footer class="muted small" style="text-align:center;padding:4px 0 18px">Zeiterfassung {{v}} ·
+<footer class="muted small foot">Zeiterfassung {{v}} ·
   <a href="https://github.com/rinkelzz/zeiterfassung" target="_blank" rel="noopener">GitHub</a></footer>
 </div>
 

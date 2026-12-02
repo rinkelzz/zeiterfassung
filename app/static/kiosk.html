@@ -31,12 +31,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 /* Kopf: Logo, Firma, Tablet, Uhr – alles mittig. Auf der Namensliste groß, sonst kompakt. */
 body { display: flex; flex-direction: column; min-height: 100%; }
 header { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 44px 28px 6px; text-align: center; }
-header .title { display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 700; font-size: 22px; }
+header .title { display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 500; font-size: 22px; }
 header img { width: 64px; height: 64px; border-radius: 14px; margin-bottom: 8px; }
 header img.logo { width: auto; max-width: min(360px, 80vw); height: 84px; border-radius: 0; object-fit: contain; }
 #kcompany { font-size: 30px; }
-#kcompany:not(:empty) + #kname { color: var(--muted); font-weight: 600; font-size: 17px; }
-#clock { font-size: 76px; line-height: 1; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+#kcompany:not(:empty) + #kname { color: var(--muted); font-weight: 500; font-size: 17px; }
+#clock { font-size: 76px; line-height: 1; font-weight: 500; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
 #date { color: var(--muted); font-size: 19px; text-align: center; margin-top: 6px; }
 body:not(.on-list) header { flex-direction: row; justify-content: center; gap: 28px; padding: 24px 28px 4px; }
 body:not(.on-list) header .title { flex-direction: row; gap: 12px; }
@@ -50,11 +50,11 @@ main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 26px 28px 48px; 
 .hint { color: var(--muted); margin: 0 0 24px; text-align: center; }
 .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
 .tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 14px; width: 220px; min-height: 150px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 20px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 20px; font-weight: 500;
   cursor: pointer; text-align: center; color: var(--text); font-family: inherit; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
 .tile:active { transform: scale(.98); }
 .av { position: relative; width: 58px; height: 58px; border-radius: 50%; flex: none; display: grid; place-items: center;
-  background: var(--line); background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); font-weight: 700; font-size: 21px; }
+  background: var(--line); background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); font-weight: 500; font-size: 21px; }
 .av .dot, .av .dot.in { position: absolute; right: -1px; bottom: -1px; width: 16px; height: 16px; border: 3px solid var(--card); box-shadow: none; }
 .av .dot:not(.in) { display: none; }
 .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line); flex: none; }
@@ -72,7 +72,7 @@ body[data-layout="list"] .grid { display: grid; grid-template-columns: repeat(au
 body[data-layout="list"] .tile { width: auto; min-height: 72px; flex-direction: row; justify-content: flex-start; text-align: left;
   padding: 12px 18px; gap: 14px; border-radius: 14px; }
 body[data-layout="list"] .av { width: 46px; height: 46px; font-size: 17px; }
-body[data-layout="list"] .tile .st { display: inline-block; margin-left: auto; font-size: 14px; font-weight: 700; padding: 3px 10px;
+body[data-layout="list"] .tile .st { display: inline-block; margin-left: auto; font-size: 14px; font-weight: 500; padding: 4px 10px;
   border-radius: 999px; color: var(--in); background: color-mix(in srgb, var(--in) 14%, var(--card)); }
 body[data-layout="list"] .tile .st:empty { display: none; }
 @media (max-width: 560px) {
@@ -88,19 +88,19 @@ body[data-layout="list"] .tile .st:empty { display: none; }
 .tap { font-size: 14px; margin-top: 8px; }
 .panel { max-width: 440px; margin: 10px auto 0; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
   padding: 26px; text-align: center; }
-.panel h2 { margin: 0 0 6px; font-size: 26px; }
+.panel h2 { margin: 0 0 8px; font-size: 26px; font-weight: 500; }
 .pinbox { display: flex; justify-content: center; gap: 12px; margin: 18px 0 20px; height: 22px; }
 .pinbox i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); }
 .pinbox i.f { background: var(--text); border-color: var(--text); }
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.pad button, .btn { font: inherit; font-size: 28px; font-weight: 600; padding: 18px 0; border-radius: 14px; border: 1px solid var(--line);
+.pad button, .btn { font: inherit; font-size: 28px; font-weight: 500; padding: 18px 0; border-radius: 14px; border: 1px solid var(--line);
   background: var(--bg); color: var(--text); cursor: pointer; }
 .pad button:active, .btn:active { filter: brightness(.92); }
 .btn { width: 100%; font-size: 26px; margin-top: 14px; padding: 22px 0; }
 .btn.go-in { background: var(--in); color: #fff; border-color: transparent; }
 .btn.go-out { background: var(--out); color: #fff; border-color: transparent; }
 .btn.ghost { font-size: 18px; padding: 12px 0; background: transparent; color: var(--muted); }
-.err { color: var(--out); min-height: 24px; margin-top: 10px; font-weight: 600; }
+.err { color: var(--out); min-height: 24px; margin-top: 12px; font-weight: 500; }
 .big { font-size: 64px; line-height: 1; margin: 6px 0 10px; }
 .muted { color: var(--muted); }
 .hidden { display: none !important; }
@@ -156,7 +156,7 @@ body[data-layout="list"] .tile .st:empty { display: none; }
 
   <!-- Bestätigung -->
   <section id="vDone" class="panel hidden">
-    <div class="big" id="doneIcon">✓</div>
+    <div class="big" id="doneIcon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
     <h2 id="doneTitle"></h2>
     <div class="muted" id="doneMsg"></div>
     <div class="acc" id="doneAcc"></div>
@@ -277,13 +277,15 @@ async function submitPin() {
     show("vAct"); idle(20000);
   } catch (e) { st.pin = ""; drawPin(); $("pinErr").textContent = e.message; }
 }
+const ICON_IN = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const ICON_OUT = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>';
 async function act() {
   $("actBtn").disabled = true;
   try {
     const r = await api("kiosk/action", { user_id: st.sel.id, pin: st.pin, action: st.status === "in" ? "out" : "in" });
     const inNow = r.status === "in";
-    $("doneIcon").textContent = inNow ? "👋" : "✓";
-    $("doneTitle").textContent = inNow ? `Hallo ${r.name}!` : `Tschüss ${r.name}!`;
+    $("doneIcon").innerHTML = inNow ? ICON_IN : ICON_OUT;
+    $("doneTitle").textContent = inNow ? `Hallo ${r.name}` : `Tschüss ${r.name}`;
     $("doneMsg").textContent = r.message || "";
     $("doneAcc").innerHTML = accounts(r.accounts);
     st.pin = ""; show("vDone"); idle(st.done * 1000);

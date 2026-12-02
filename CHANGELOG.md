@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.36.1] – 2026-12-02
+
+### Geändert
+- **Feinschliff am Design** (alle Designs, Kiosk, Stempel-Link und Einrichtungsseite):
+  - Emoji in der Verwaltung, bei Hinweisen und Knöpfen durch einheitliche Strich-Icons ersetzt
+  - ruhigere Schrift: Gewichte 400/500, Hierarchie über Größe und Farbe
+  - Abstände durchgehend im 4-px-Raster, gleiche Elemente gleich groß
+  - ein Stil für „aktiv“ in Haupt- und Verwaltungsmenü, sichtbarer Fokusrahmen für die Tastatur
+  - Status „Eingestempelt“ mit kleinem Live-Punkt statt großem grünem Wort
+  - Uhrzeiten in gleich breiten Ziffern wie ein Stempelaufdruck
+  - Hinweis-Tags leiser, Link im Fuß passend zur App
+  - Handy: Kopf in zwei statt drei Zeilen, Menü lässt sich seitlich wischen
+  - Kiosk und Stempel-Link ohne Ausrufezeichen und Emoji
+
 ## [0.36.0] – 2026-12-02
 
 ### Neu
@@ -510,6 +524,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.36.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.1
 [0.36.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.0
 [0.35.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.35.0
 [0.34.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.34.0

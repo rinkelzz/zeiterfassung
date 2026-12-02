@@ -65,6 +65,7 @@ function hmToMin(t) {
   const v = Number(m[2]) * 60 + Number(m[3] || 0);
   return m[1] === "-" ? -v : v;
 }
+const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const okMsg = (el, text) => { el.innerHTML = `<span class="pos">${esc(text)}</span>`; setTimeout(() => { if (el.textContent === text) el.textContent = ""; }, 4000); };
 const isAdmin = () => state.me && state.me.is_admin;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -229,7 +230,7 @@ async function loadMonth() {
     <div class="stat"><span class="muted">davon Gleitzeit / Überstunden</span><b>${signed(t.gleitzeit_s, t.gleitzeit)} / ${signed(t.ueberstunden_s, t.ueberstunden)}</b></div>
     <div class="stat"><span class="muted">Urlaub im Monat</span><b>${fmtDays(rep.days.reduce((s, d) => s + d.vacation_days, 0))} Tage</b></div>`;
   // eigener Block unter den Kennzahlen (im Raster würde er die vier Kacheln zusammendrücken)
-  $("mWarn").innerHTML = t.warnings ? `<span class="tag warn">⚠ ${t.warnings} Hinweis${t.warnings === 1 ? "" : "e"} nach Arbeitszeitgesetz</span>
+  $("mWarn").innerHTML = t.warnings ? `<span class="tag warn">${ic("alert")}${t.warnings} Hinweis${t.warnings === 1 ? "" : "e"} nach Arbeitszeitgesetz</span>
       <span class="muted small">über 10 Stunden am Tag oder weniger als 11 Stunden Ruhezeit – Details in der Tabelle</span>` : "";
   const today = todayIso();
   const rows = rep.days.map(d => {
@@ -241,7 +242,7 @@ async function loadMonth() {
       : (d.overtime_day || d.absence === "mehrarbeit" ? `<span class="ue ${d.diff_ueberstunden_s ? "on" : ""}">Ü</span>` : "");
     const info = d.absence_label ? `<span class="tag k k-${esc(d.absence)}">${esc(d.absence_label)}</span>` :
       (d.before_start && d.workday ? '<span class="muted small">vor Erfassungsbeginn</span>' : "");
-    const brk = (d.breaks ? ` <span class="tag" title="Pause für diesen Tag nachgetragen – ersetzt den Standardabzug">✎ Pause ${esc(breakText(d.breaks))}</span>`
+    const brk = (d.breaks ? ` <span class="tag" title="Pause für diesen Tag nachgetragen – ersetzt den Standardabzug">${ic("pencil")}Pause ${esc(breakText(d.breaks))}</span>`
                 : d.break_deducted_s ? ` <span class="muted small">−${Math.round(d.break_deducted_s / 60)} min Pause</span>` : "") +
       (d.travel_min ? ` <span class="tag" title="beim Stempeln dazugerechnete Wegezeit">+${d.travel_min} min Weg</span>` : "");
     // alle Stempelblöcke untereinander (Kommen- und Gehen-Spalte)
@@ -251,10 +252,10 @@ async function loadMonth() {
     const warn = (d.warnings || []).map(w => `<span class="tag warn" title="${w.code === "max10"
       ? "Mehr als 10 Stunden Arbeitszeit an einem Tag (§ 3 Arbeitszeitgesetz)"
       : w.code === "pause" ? "Gesetzliche Mindestpause nicht erreicht (§ 4 Arbeitszeitgesetz: über 6 h 30 min, über 9 h 45 min) – Tag antippen, um Pausen nachzutragen"
-      : "Weniger als 11 Stunden Ruhezeit seit dem letzten Arbeitstag (§ 5 Arbeitszeitgesetz)"}">⚠ ${esc(w.text)}</span> `).join("");
+      : "Weniger als 11 Stunden Ruhezeit seit dem letzten Arbeitstag (§ 5 Arbeitszeitgesetz)"}">${ic("alert")}${esc(w.text)}</span> `).join("");
     const pend = (state.openReqs[d.date] || []).length
-      ? `<span class="tag pending" title="Korrekturantrag wartet auf Entscheidung">⏳ Antrag offen</span> ` : "";
-    const check = d.needs_check ? '<span class="tag warn" title="Ausstempeln vergessen – die Buchung wurde automatisch beendet. Bitte Gehen-Zeit prüfen und korrigieren.">⚠ bitte prüfen</span> ' : "";
+      ? `<span class="tag pending" title="Korrekturantrag wartet auf Entscheidung">${ic("hourglass")}Antrag offen</span> ` : "";
+    const check = d.needs_check ? '<span class="tag warn" title="Ausstempeln vergessen – die Buchung wurde automatisch beendet. Bitte Gehen-Zeit prüfen und korrigieren.">' + ic("alert") + 'bitte prüfen</span> ' : "";
     const row = `<tr class="day ${off ? "weekend" : ""} ${d.date === today ? "today" : ""}" data-day="${d.date}">
       <td>${d.weekday} ${deShort(d.date)}</td><td class="stamps">${kommen}</td><td class="stamps">${gehen}</td>
       <td class="num">${d.worked_s ? d.worked : ""}</td><td class="num">${d.target_s ? d.target : ""}</td>
@@ -270,12 +271,12 @@ function showClosing(cl) {
   const fmt = (iso) => new Date(iso).toLocaleDateString("de-DE");
   let html = "";
   if (cl.closed) {
-    html = `<span class="tag lock">🔒 abgeschlossen am ${fmt(cl.closed.closed_at)}${cl.closed.closed_by_name ? " von " + esc(cl.closed.closed_by_name) : ""}</span>
+    html = `<span class="tag lock">${ic("lock")}abgeschlossen am ${fmt(cl.closed.closed_at)}${cl.closed.closed_by_name ? " von " + esc(cl.closed.closed_by_name) : ""}</span>
       <span class="muted small">Gleitzeit ${signed(cl.closed.gleitzeit_s, minToHm(Math.round(cl.closed.gleitzeit_s / 60)).replace("+", ""))} ·
       Überstunden ${signed(cl.closed.ueberstunden_s, minToHm(Math.round(cl.closed.ueberstunden_s / 60)).replace("+", ""))} festgeschrieben</span>`;
     if (isAdmin() && cl.can_reopen) html += ' <button class="mini" id="mReopen">Wieder öffnen</button>';
   } else if (isAdmin() && cl.can_close) {
-    html = '<button class="mini" id="mClose">🔒 Monat abschließen</button> <span class="muted small">sperrt Änderungen und schreibt die Kontostände fest</span>';
+    html = '<button class="mini" id="mClose">' + ic("lock") + 'Monat abschließen</button> <span class="muted small">sperrt Änderungen und schreibt die Kontostände fest</span>';
   } else if (isAdmin() && cl.next_month && cl.next_month < state.month && cl.last_closed !== undefined) {
     html = `<span class="muted small">Abschluss der Reihe nach – als Nächstes offen: ${esc(cl.next_month.slice(5))}/${esc(cl.next_month.slice(0, 4))}</span>`;
   }
@@ -329,7 +330,7 @@ function sumScopeChanged() {
   const v = $("sumScope").value;
   const lists = state.sumLists || [];
   $("sumSend").disabled = v.startsWith("b") || (!v && !lists.length);
-  $("sumSend").title = v.startsWith("b") ? "Verschickt wird an Verteiler – für eine Filiale bitte unter ✉️ Mail einen Verteiler anlegen"
+  $("sumSend").title = v.startsWith("b") ? "Verschickt wird an Verteiler – für eine Filiale bitte unter Verwaltung → Mail einen Verteiler anlegen"
     : !v ? "An alle Verteiler schicken" : "An diesen Verteiler schicken";
   $("sumSend").textContent = v.startsWith("l") ? "An diesen Verteiler schicken" : "An alle Verteiler schicken";
 }
@@ -351,7 +352,7 @@ async function sumSend() {
   const m = sumMonth();
   const v = $("sumScope").value;
   const lists = (state.sumLists || []).filter(l => v ? "l" + l.id === v : l.recipients);
-  if (!lists.length) { $("sumErr").textContent = "Noch kein Verteiler mit Adresse – bitte unter ✉️ Mail anlegen."; return; }
+  if (!lists.length) { $("sumErr").textContent = "Noch kein Verteiler mit Adresse – bitte unter Verwaltung → Mail anlegen."; return; }
   const label = new Date(m + "-01T12:00").toLocaleDateString("de-DE", { month: "long", year: "numeric" });
   if (!confirm(`Monatszusammenfassung ${label} jetzt verschicken?\n\n` + lists.map(l => `• ${l.name}: ${l.recipients}`).join("\n"))) return;
   $("sumSend").disabled = true;
@@ -588,12 +589,12 @@ function requestRow(d) {
       <input type="datetime-local" class="es" value="${e.start.slice(0, 16)}">
       <span>–</span>
       <input type="datetime-local" class="ee" value="${e.end ? e.end.slice(0, 16) : ""}">
-      ${busy ? '<span class="tag pending">⏳ Antrag offen</span>'
+      ${busy ? '<span class="tag pending">' + ic("hourglass") + 'Antrag offen</span>'
              : `<button class="mini" data-rq="change">Änderung beantragen</button>
                 <button class="mini danger" data-rq="delete">Löschung beantragen</button>`}
     </div>`;
   }).join("");
-  const pend = pending.map(r => `<div class="small">⏳ <b>${esc(r.kind_label)}</b> ${esc(r.new_text || r.old_text)} – „${esc(r.reason)}“
+  const pend = pending.map(r => `<div class="small">${ic("hourglass")}<b>${esc(r.kind_label)}</b> ${esc(r.new_text || r.old_text)} – „${esc(r.reason)}“
       <button class="mini" data-rq="withdraw" data-rid="${r.id}">Zurückziehen</button></div>`).join("");
   return `<tr class="detail"><td colspan="8"><div class="detailbox">
     <b>${d.weekday} ${deDate(d.date)}</b> <span class="muted small">– Korrektur beantragen</span>
@@ -645,7 +646,7 @@ async function requestAction(btn) {
   } catch (e) { errEl.textContent = e.message; }
 }
 
-const RQ_STATUS = { offen: "⏳ offen", genehmigt: "✓ genehmigt", abgelehnt: "✗ abgelehnt", zurueckgezogen: "zurückgezogen" };
+const RQ_STATUS = { offen: "offen", genehmigt: "✓ genehmigt", abgelehnt: "✗ abgelehnt", zurueckgezogen: "zurückgezogen" };
 const fmtDT = (iso) => iso ? new Date(iso).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "";
 function rqChange(r) {
   if (r.kind === "breaks") return `Pausen am ${deDate(r.day)}: ${esc(r.old_text)}<br>→ ${esc(r.new_text)}`;
@@ -1296,7 +1297,7 @@ function showBackups(o) {
       <td class="num">${fmtSize(b.size)}</td><td>${b.where.map(w => w === "lokal" ? "Paketordner" : "Freigabe").join(", ")}</td>
       <td><button class="mini" data-bkdl="${esc(b.name)}">Herunterladen</button>
           <button class="mini danger" data-bkrs="${esc(b.name)}">Wiederherstellen</button>
-          ${i === 0 ? "" : `<button class="mini danger" data-bkrm="${esc(b.name)}" title="Sicherung löschen">🗑</button>`}</td></tr>`).join("") + "</tbody>"
+          ${i === 0 ? "" : `<button class="mini danger" data-bkrm="${esc(b.name)}" title="Sicherung löschen" aria-label="Sicherung löschen">${ic("trash")}</button>`}</td></tr>`).join("") + "</tbody>"
     : '<tbody><tr><td class="muted">Noch keine Sicherungen.</td></tr></tbody>';
   const sel = () => $$("#bkTable [data-bksel]").filter(c => c.checked).map(c => c.dataset.bksel);
   const upd = () => { const n = sel().length; $("bkDel").classList.toggle("hidden", !n); $("bkDel").textContent = `${n} ausgewählte löschen`; };
@@ -1834,8 +1835,8 @@ function loadMeMail() {
   $("meReportMail").checked = state.me.report_mail !== false;
   const auto = [s.mail_monthly && "Monatsbericht am 1. des Monats", s.mail_yearly && "Jahresbericht im Januar"].filter(Boolean);
   $("meMailInfo").textContent = auto.length
-    ? `Automatisch: ${auto.join(" und ")}. Einzelne Berichte kannst du jederzeit unter „Monat“ oder „Jahr“ mit ✉ Mail schicken.`
-    : "Der automatische Versand ist noch nicht eingeschaltet (Admin: Verwaltung → Berichte per Mail). Mit ✉ Mail unter „Monat“ oder „Jahr“ geht es jederzeit von Hand.";
+    ? `Automatisch: ${auto.join(" und ")}. Einzelne Berichte kannst du jederzeit unter „Monat“ oder „Jahr“ mit „Mail“ schicken.`
+    : "Der automatische Versand ist noch nicht eingeschaltet (Admin: Verwaltung → Berichte per Mail). Mit „Mail“ unter „Monat“ oder „Jahr“ geht es jederzeit von Hand.";
 }
 async function saveMeMail() {
   $("meMailErr").textContent = "";
