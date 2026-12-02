@@ -91,7 +91,8 @@ Dir gefällt die Zeiterfassung? Über einen Kaffee freue ich mich – die App bl
   Ankreuzen (z. B. Fronleichnam in Teilen von Sachsen und Thüringen, Augsburger Friedensfest), betriebsfreie Tage,
   Erfassungsbeginn und Überträge pro Person
 - Pausenabzug wählbar: keiner, nach ArbZG (über 6 h: 30 min, über 9 h: 45 min), fest oder **ab einer Arbeitszeit**
-  (z. B. über 6 h: 60 min – oder über 6 h: 30 min nach österreichischem AZG) –
+  (z. B. über 6 h: 60 min – oder über 6 h: 30 min nach österreichischem AZG) oder **nur tatsächliche Pausen** mit
+  Hinweis bei zu kurzer Pause; tatsächliche Pausen lassen sich je Tag nachtragen (ersetzen den Abzug für den Tag) –
   pro Mitarbeiter auch **je Wochentag** abweichend (z. B. samstags kein Abzug)
 - **Vier Designs:** Klassisch (folgt hell/dunkel des Geräts), Synology DSM, Nacht (immer dunkel) und Warm & groß
   (größere Schrift und Knöpfe) – jeder wählt selbst unter „Mein Zugang“, der Admin legt den Standard fest

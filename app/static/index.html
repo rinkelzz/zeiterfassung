@@ -329,8 +329,17 @@
           </div>
           <p class="muted small" id="setAfterHint">Beispiel: ab über 6 Stunden 60 Minuten – wer 6:20 h arbeitet, bekommt 5:20 h.
             Selbst ausgestempelte Pausen ab 15 Minuten werden angerechnet.</p>
-          <p class="muted small">Pro Mitarbeiter und Wochentag abweichend unter Mitarbeiter → Arbeitszeit.</p>
-          <label class="inline"><input type="checkbox" id="setArbzg"> Hinweise: über 10 Stunden am Tag (§ 3), unter 11 Stunden Ruhezeit (§ 5)</label>
+          <p class="muted small" id="setActualHint">Abgezogen wird nur, was ausgestempelt oder nachgetragen ist. Ist die Pause kürzer als
+            gesetzlich vorgeschrieben (über 6 h: 30 min, über 9 h: 45 min), erscheint ein Hinweis – beim Ausstempeln und im Bericht.</p>
+          <p class="muted small">Pro Mitarbeiter und Wochentag abweichend unter Mitarbeiter → Arbeitszeit. Für einzelne Tage lassen sich
+            die tatsächlichen Pausen in der Monatsansicht nachtragen – das ersetzt den Abzug für diesen Tag.</p>
+          <label>Pausen nachtragen durch Mitarbeiter
+            <select id="setBrkSelf">
+              <option value="approval">mit Freigabe (wie ein Korrekturantrag)</option>
+              <option value="direct">direkt (wird protokolliert)</option>
+              <option value="off">nicht erlaubt – nur Administratoren</option>
+            </select></label>
+          <label class="inline"><input type="checkbox" id="setArbzg"> Hinweise: über 10 Stunden am Tag (§ 3), unter 11 Stunden Ruhezeit (§ 5), Pause zu kurz (§ 4)</label>
           <p class="muted small">Nur Hinweise in Monatsansicht und Berichten – an den Konten ändert sich nichts.</p>
         </fieldset>
         <fieldset><legend>Wegezeit</legend>

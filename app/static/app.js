@@ -241,7 +241,8 @@ async function loadMonth() {
       : (d.overtime_day || d.absence === "mehrarbeit" ? `<span class="ue ${d.diff_ueberstunden_s ? "on" : ""}">Ü</span>` : "");
     const info = d.absence_label ? `<span class="tag k k-${esc(d.absence)}">${esc(d.absence_label)}</span>` :
       (d.before_start && d.workday ? '<span class="muted small">vor Erfassungsbeginn</span>' : "");
-    const brk = (d.break_deducted_s ? ` <span class="muted small">−${Math.round(d.break_deducted_s / 60)} min Pause</span>` : "") +
+    const brk = (d.breaks ? ` <span class="tag" title="Pause für diesen Tag nachgetragen – ersetzt den Standardabzug">✎ Pause ${esc(breakText(d.breaks))}</span>`
+                : d.break_deducted_s ? ` <span class="muted small">−${Math.round(d.break_deducted_s / 60)} min Pause</span>` : "") +
       (d.travel_min ? ` <span class="tag" title="beim Stempeln dazugerechnete Wegezeit">+${d.travel_min} min Weg</span>` : "");
     // alle Stempelblöcke untereinander (Kommen- und Gehen-Spalte)
     const bl = d.blocks && d.blocks.length ? d.blocks : [];
@@ -249,6 +250,7 @@ async function loadMonth() {
     const gehen = bl.map(b => b.out ? esc(b.out) : "läuft").join("<br>");
     const warn = (d.warnings || []).map(w => `<span class="tag warn" title="${w.code === "max10"
       ? "Mehr als 10 Stunden Arbeitszeit an einem Tag (§ 3 Arbeitszeitgesetz)"
+      : w.code === "pause" ? "Gesetzliche Mindestpause nicht erreicht (§ 4 Arbeitszeitgesetz: über 6 h 30 min, über 9 h 45 min) – Tag antippen, um Pausen nachzutragen"
       : "Weniger als 11 Stunden Ruhezeit seit dem letzten Arbeitstag (§ 5 Arbeitszeitgesetz)"}">⚠ ${esc(w.text)}</span> `).join("");
     const pend = (state.openReqs[d.date] || []).length
       ? `<span class="tag pending" title="Korrekturantrag wartet auf Entscheidung">⏳ Antrag offen</span> ` : "";
@@ -485,8 +487,73 @@ function detailRow(d) {
       <button class="mini" data-act="set-abs">${d.absence_id ? "Ändern" : "Eintragen"}</button>
       ${d.absence_id ? '<button class="mini danger" data-act="del-abs">Entfernen</button>' : ""}
     </div>
+    ${breakEditor(d)}
     <div class="err" data-err></div>
   </div></td></tr>`;
+}
+
+// ---------- Pausen je Tag ----------
+function breakText(list) {
+  return (list || []).map(b => b.start ? `${b.start}–${b.end}` : b.minutes ? `${b.minutes} min` : "keine").join(", ");
+}
+function breakRowHtml(b) {
+  b = b || {};
+  return `<div class="row brow">
+    <input type="time" class="bs" value="${b.start || ""}"><span>–</span><input type="time" class="be" value="${b.end || ""}">
+    <span class="muted small">oder</span>
+    <input type="number" class="bm w80" min="0" max="600" placeholder="min" value="${!b.start && b.minutes != null ? b.minutes : ""}">
+    <button class="mini" data-brk="del" title="Diese Pause entfernen">✕</button>
+  </div>`;
+}
+function breakEditor(d) {
+  if (!d.worked_s && !d.breaks && !(d.entry_ids || []).length) return "";
+  const self = (state.settings && state.settings.break_self_service) || "approval";
+  const mine = !isAdmin();
+  if (mine && self === "off") {
+    return `<div class="brk"><span class="muted small">Pausen: ${d.breaks ? esc(breakText(d.breaks)) + " (nachgetragen)" : "Standard"} –
+      nachtragen können bei euch nur Administratoren.</span></div>`;
+  }
+  const taken = Math.round((d.break_taken_s || 0) / 60);
+  const status = d.breaks ? `nachgetragen: <b>${esc(breakText(d.breaks))}</b> – ersetzt den Standardabzug`
+    : `Standard${d.break_deducted_s ? ` (−${Math.round(d.break_deducted_s / 60)} min abgezogen)` : ""}${taken ? `, ausgestempelt ${taken - Math.round((d.break_deducted_s || 0) / 60)} min` : ""}`;
+  const rows = (d.breaks && d.breaks.length ? d.breaks : [null]).map(breakRowHtml).join("");
+  const hint = mine && self === "approval" ? "Wird als Antrag gestellt und gilt nach der Freigabe." : mine ? "Wird sofort übernommen und protokolliert." : "";
+  return `<div class="brk" data-day="${d.date}">
+    <div class="row"><span class="muted small">Pausen an diesem Tag – ${status}</span></div>
+    <div class="brows">${rows}</div>
+    <div class="row">
+      <button class="mini" data-brk="add">+ weitere Pause</button>
+      ${mine && self === "approval" ? '<input class="br" placeholder="Begründung (optional)" maxlength="300" style="width:220px">' : ""}
+      <button class="mini primary" data-brk="save">${mine && self === "approval" ? "Pausen beantragen" : "Pausen speichern"}</button>
+      ${d.breaks ? `<button class="mini" data-brk="reset">${mine && self === "approval" ? "Standard beantragen" : "Standard wiederherstellen"}</button>` : ""}
+      <span class="muted small">${hint} Uhrzeit von–bis oder nur die Dauer; ausgestempelte Pausen zählen automatisch mit.</span>
+    </div>
+  </div>`;
+}
+async function breakAction(btn) {
+  const box = btn.closest(".brk");
+  const errEl = btn.closest(".detailbox").querySelector("[data-err]");
+  errEl.textContent = "";
+  const act = btn.dataset.brk;
+  if (act === "add") { box.querySelector(".brows").insertAdjacentHTML("beforeend", breakRowHtml()); return; }
+  if (act === "del") { btn.closest(".brow").remove(); return; }
+  let list = null;
+  if (act === "save") {
+    list = [];
+    for (const r of box.querySelectorAll(".brow")) {
+      const s = r.querySelector(".bs").value, e = r.querySelector(".be").value, m = r.querySelector(".bm").value;
+      if (s || e) list.push({ start: s, end: e });
+      else if (m !== "") list.push({ minutes: Number(m) });
+    }
+    if (!list.length) { errEl.textContent = "Bitte mindestens eine Pause eintragen – für „keine Pause“ 0 Minuten."; return; }
+  } else if (!confirm("Für diesen Tag wieder den Standard-Pausenabzug verwenden?")) return;
+  try {
+    const reasonEl = box.querySelector(".br");
+    const r = await api("breaks", { method: "PUT", body: { user_id: state.uid, day: box.dataset.day, breaks: list,
+      reason: reasonEl ? reasonEl.value.trim() || null : null } });
+    await loadMonth();
+    if (r.status === "requested") { refreshRequestCount(); okMsg($("mMsg"), "Pausen beantragt – sie gelten, sobald der Antrag freigegeben ist."); }
+  } catch (e) { errEl.textContent = e.message; }
 }
 
 async function onMonthClick(e) {
@@ -496,6 +563,8 @@ async function onMonthClick(e) {
     await api("dayflags", { method: "PUT", body: { user_id: state.uid, day: ueBtn.dataset.ue, overtime: !ueBtn.classList.contains("on") } });
     return loadMonth();
   }
+  const brkBtn = e.target.closest("[data-brk]");
+  if (brkBtn) return breakAction(brkBtn);
   const rqBtn = e.target.closest("[data-rq]");
   if (rqBtn) return requestAction(rqBtn);
   const actBtn = e.target.closest("[data-act]");
@@ -537,6 +606,7 @@ function requestRow(d) {
     </div>
     <div class="row"><input class="rr" placeholder="Begründung (Pflicht), z. B. „Stempeln vergessen“" style="flex:1;min-width:240px" maxlength="300"></div>
     ${pend}
+    ${breakEditor(d)}
     <div class="err" data-err></div>
   </div></td></tr>`;
 }
@@ -578,6 +648,7 @@ async function requestAction(btn) {
 const RQ_STATUS = { offen: "⏳ offen", genehmigt: "✓ genehmigt", abgelehnt: "✗ abgelehnt", zurueckgezogen: "zurückgezogen" };
 const fmtDT = (iso) => iso ? new Date(iso).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "";
 function rqChange(r) {
+  if (r.kind === "breaks") return `Pausen am ${deDate(r.day)}: ${esc(r.old_text)}<br>→ ${esc(r.new_text)}`;
   return r.kind === "add" ? `neu: ${esc(r.new_text)}` : r.kind === "delete" ? `löschen: ${esc(r.old_text)}`
     : `${esc(r.old_text)}<br>→ ${esc(r.new_text)}`;
 }
@@ -1312,12 +1383,13 @@ function daysLabel(days) {
   return consecutive && days.length > 2 ? `${WD[days[0] - 1]}–${WD[days[days.length - 1] - 1]}` : days.map(d => WD[d - 1]).join(", ");
 }
 
-const BREAK_OPTS = [["", "Standard"], ["none", "keine"], ["arbzg", "ArbZG"], ["threshold", "ab Arbeitszeit"], ["fixed", "fest"]];
+const BREAK_OPTS = [["", "Standard"], ["none", "keine"], ["arbzg", "ArbZG"], ["threshold", "ab Arbeitszeit"], ["actual", "tatsächlich"], ["fixed", "fest"]];
 function breakLabel(b) {
   if (!b) return "";
   if (b === "none") return "keine Pause";
   if (b === "arbzg") return "ArbZG";
   if (b === "threshold") return "ab Arbeitszeit";
+  if (b === "actual") return "tatsächlich";
   return b + " min";
 }
 function scheduleText(x) {
@@ -1348,7 +1420,7 @@ async function toggleSchedules(tr) {
   row.className = "detail sched"; row.dataset.uid = uid;
   const today = isoDay(new Date());
   const brSel = (b) => {
-    const mode = !b ? "" : (b === "none" || b === "arbzg" || b === "threshold") ? b : "fixed";
+    const mode = !b ? "" : (b === "none" || b === "arbzg" || b === "threshold" || b === "actual") ? b : "fixed";
     return `<select class="sbm">${BREAK_OPTS.map(([v, l]) => `<option value="${v}" ${v === mode ? "selected" : ""}>${l}</option>`).join("")}</select>
       <input class="sbmin w48 ${mode === "fixed" ? "" : "hidden"}" type="number" min="0" max="120" step="5" value="${mode === "fixed" ? b : 30}" title="Minuten">`;
   };
@@ -1562,6 +1634,7 @@ async function loadSettingsForm() {
   $("setOpenLimit").value = s.open_limit_hours; $("setOpenAuto").checked = s.open_auto_close;
   $("setArbzg").checked = s.arbzg_warnings;
   $("setAfter").value = (s.break_after_min ?? 360) / 60;
+  $("setBrkSelf").value = s.break_self_service || "approval";
   breakFields();
   // Mailversand
   $("mailMonthly").checked = s.mail_monthly; $("mailYearly").checked = s.mail_yearly;
@@ -1611,7 +1684,8 @@ async function saveSettings() {
       theme_default: $("setTheme").value,
       company_workdays: $$(".cwd").filter(c => c.checked).map(c => Number(c.value)),
       break_mode: $("setBreak").value, break_minutes: Number($("setMin").value || 0),
-      break_after_min: Math.round(Number($("setAfter").value || 0) * 60), public_url: $("setUrl").value.trim(),
+      break_after_min: Math.round(Number($("setAfter").value || 0) * 60),
+      break_self_service: $("setBrkSelf").value, public_url: $("setUrl").value.trim(),
       dsm_login: $("setDsmLogin").checked, dsm_auto_create: $("setDsmCreate").checked, dsm_admins: $("setDsmAdmins").checked,
       dsm_url: $("setDsmUrl").value.trim() || null,
       travel_in_minutes: Number($("setTravIn").value || 0), travel_out_minutes: Number($("setTravOut").value || 0),
@@ -1932,6 +2006,7 @@ function breakFields() {
   $("setMinWrap").classList.toggle("hidden", m !== "fixed" && m !== "threshold");
   $("setAfterWrap").classList.toggle("hidden", m !== "threshold");
   $("setAfterHint").classList.toggle("hidden", m !== "threshold");
+  $("setActualHint").classList.toggle("hidden", m !== "actual");
 }
 $("setBreak").onchange = () => {
   // sinnvolle Vorgabe beim Umschalten: 60 min ab über 6 h

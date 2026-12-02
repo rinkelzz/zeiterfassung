@@ -212,6 +212,10 @@ def _day_note(d: Dict) -> str:
         parts.append(d["absence_label"] + (f" ({fmt_duration(d['credit_s'])} h angerechnet)" if d.get("credit_s") else ""))
     elif d["holiday"]:
         parts.append(d["holiday"])
+    if d.get("breaks"):
+        parts.append("Pause nachgetragen: " + ", ".join(
+            f"{b['start']}–{b['end']}" if b["start"] else (f"{b['minutes']} min" if b["minutes"] else "keine")
+            for b in d["breaks"]))
     if d["overtime_day"]:
         parts.append("Ü-Tag")
     if d["travel_min"]:

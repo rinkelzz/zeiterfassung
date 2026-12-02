@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.36.0] – 2026-12-02
+
+### Neu
+- **Pausen je Tag nachtragen** – in der Monatsansicht (Tag antippen) lassen sich die tatsächlich genommenen Pausen
+  eintragen: mehrere, jeweils als Zeitraum („12:30–13:00“) oder Dauer („15 min“). Ein Tageseintrag **ersetzt** für
+  diesen Tag den Standardabzug, statt zusätzlich abgezogen zu werden. Ausgestempelte Pausen zählen automatisch mit,
+  ein Zeitraum in einer ausgestempelten Lücke wird nicht doppelt abgezogen.
+- **Neuer Pausenmodus „nur tatsächliche Pausen“** – abgezogen wird nur, was ausgestempelt oder nachgetragen ist.
+- **Hinweis „Pause zu kurz“** (§ 4 ArbZG: über 6 h 30 min, über 9 h 45 min) in Monatsansicht und Bericht – immer dann,
+  wenn kein automatischer Abzug greift (Modus „tatsächlich“ oder nachgetragene Pausen). Beim Ausstempeln erscheint
+  derselbe Hinweis mit der Bitte, längere Pausen nachzutragen.
+- **Einstellung „Pausen nachtragen durch Mitarbeiter“**: mit Freigabe (läuft als Korrekturantrag „Pausen“ über
+  Verwaltung → Anträge), direkt (wird protokolliert) oder nur durch Administratoren. Jede Änderung steht im
+  Änderungsprotokoll.
+
 ## [0.35.0] – 2026-12-01
 
 ### Neu
@@ -495,6 +510,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.36.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.0
 [0.35.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.35.0
 [0.34.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.34.0
 [0.33.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.33.0

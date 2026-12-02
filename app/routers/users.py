@@ -313,7 +313,7 @@ def delete_user_token(user_id: int, token_id: int, admin=Depends(admin_user), co
 
 # --- Wochenarbeitszeit mit „gilt ab“ ------------------------------------------
 
-BREAK_CHOICES = ("", "none", "arbzg", "threshold")
+BREAK_CHOICES = ("", "none", "arbzg", "threshold", "actual")
 
 
 class ScheduleIn(BaseModel):
@@ -355,7 +355,7 @@ class ScheduleIn(BaseModel):
         for x in v:
             x = (x or "").strip().lower()
             if x not in BREAK_CHOICES and not (x.isdigit() and int(x) <= 120):
-                raise ValueError("Pause je Tag: leer, none, arbzg, threshold oder Minuten (0–120)")
+                raise ValueError("Pause je Tag: leer, none, arbzg, threshold, actual oder Minuten (0–120)")
             out.append(x)
         return out
 

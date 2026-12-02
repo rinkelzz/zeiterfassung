@@ -118,7 +118,28 @@ def do_clock_out(conn: sqlite3.Connection, user: sqlite3.Row, data: Optional[Clo
     if travel:
         status["message"] += f" – mit {travel} min Wegezeit bis {local_hhmm(end)} Uhr"
     status["message"] += f" – heute {status['today_total']} h"
+    hint = _break_hint(conn, user)
+    if hint:
+        status["break_hint"] = hint
+        status["message"] += f". {hint}"
     return status
+
+
+def _break_hint(conn: sqlite3.Connection, user: sqlite3.Row) -> Optional[str]:
+    """Hinweis beim Gehen, wenn die heutige Pause unter dem gesetzlichen Minimum liegt (nur ohne automatischen Abzug)."""
+    from ..reports import compute_report
+    from ..timeutil import today_local
+    try:
+        d = today_local()
+        day = compute_report(conn, user, d, d)["days"][0]
+    except Exception:  # noqa: BLE001 – ein Hinweis darf das Stempeln nie stören
+        return None
+    w = next((x for x in day.get("warnings") or [] if x["code"] == "pause"), None)
+    if not w:
+        return None
+    taken = day["break_taken_s"] // 60
+    return (f"Heute nur {taken} min Pause erfasst – gesetzlich wären mehr nötig. "
+            "Falls du länger Pause hattest, trag sie bitte in der Monatsansicht nach.")
 
 
 @router.get("/status")

@@ -6,7 +6,7 @@ from typing import Iterator
 from .config import settings
 from .timeutil import local_date_of, now_utc_str
 
-SCHEMA_VERSION = 21
+SCHEMA_VERSION = 22
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -82,7 +82,8 @@ DEFAULT_SETTINGS = {
     # Pausenabzug: none | arbzg | fixed
     "break_mode": "none",
     "break_minutes": "30",
-    "break_after_min": "360",      # Modus „threshold“: Abzug, sobald die Arbeitszeit das übersteigt
+    "break_after_min": "360",
+    "break_self_service": "approval",  # Pausen nachtragen durch Mitarbeiter: direct | approval | off      # Modus „threshold“: Abzug, sobald die Arbeitszeit das übersteigt
     # Öffentliche Adresse (Reverse Proxy) für QR-Code und DSM-Fenster; leer = automatisch
     "public_url": "",
     # Wegezeit: beim Kommen früher, beim Gehen später stempeln (Minuten) – nur für diese Stempelwege
@@ -387,6 +388,24 @@ def migrate(conn: sqlite3.Connection) -> None:
                 "recipient, error FROM summary_mails", (list_id,))
             conn.execute("DROP TABLE summary_mails")
         conn.execute("DELETE FROM app_settings WHERE key IN ('summary_recipients', 'summary_mail', 'summary_with_reports')")
+    if version < 22:
+        # tatsächliche Pausen je Tag (ersetzen für diesen Tag den Standardabzug)
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS day_breaks ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+            " day TEXT NOT NULL,"
+            " start_min INTEGER, end_min INTEGER,"   # Ortszeit, Minuten ab Mitternacht – oder leer (nur Dauer)
+            " minutes INTEGER NOT NULL,"
+            " created_at TEXT NOT NULL, created_by INTEGER)"
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_day_breaks ON day_breaks(user_id, day)")
+        # Korrekturanträge auch für Pausen: Tag + beantragte Pausen (JSON)
+        cols = _columns(conn, "correction_requests")
+        if cols and "break_day" not in cols:
+            conn.execute("ALTER TABLE correction_requests ADD COLUMN break_day TEXT")
+        if cols and "payload" not in cols:
+            conn.execute("ALTER TABLE correction_requests ADD COLUMN payload TEXT")
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 

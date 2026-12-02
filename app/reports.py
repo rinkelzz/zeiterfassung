@@ -53,7 +53,7 @@ ZERO_TARGET_KINDS = {"urlaub", "krank", "bildungsurlaub", "feiertag", "sonstiges
 CREDIT_KINDS = {"schulung"}
 MIN_BREAK_S = 15 * 60  # nach ArbZG zählen nur Pausen ab 15 Minuten
 BREAK_MODES = {"none": "kein Abzug", "arbzg": "nach ArbZG (6 h → 30 min, 9 h → 45 min)", "fixed": "fester Abzug pro Arbeitstag",
-               "threshold": "ab einer Arbeitszeit"}
+               "threshold": "ab einer Arbeitszeit", "actual": "nur tatsächliche Pausen (Hinweis statt Abzug)"}
 
 
 def required_break_s(worked_s: float) -> int:
@@ -100,6 +100,8 @@ def parse_day_breaks(raw: Optional[str]) -> List[Optional[Dict]]:
         p = p.strip()
         if p in ("none", "arbzg"):
             out[i] = {"mode": p, "minutes": 0}
+        elif p == "actual":
+            out[i] = {"mode": "actual", "minutes": 0}
         elif p == "threshold":  # Werte (ab … h, … min) kommen aus den Einstellungen
             out[i] = {"mode": "threshold", "minutes": None, "after_min": None}
         elif p.isdigit():
@@ -244,6 +246,8 @@ def _break_for_day(rule: Dict, gross: float, gaps: float, half_day: bool) -> flo
         need = required_break_s(gross)
     elif rule["mode"] == "fixed":
         need = rule["minutes"] * 60 * (0.5 if half_day else 1)
+    elif rule["mode"] == "actual":
+        need = 0  # nichts automatisch abziehen – fehlende Pause wird nur als Hinweis gemeldet
     elif rule["mode"] == "threshold":
         # erst wenn die Arbeitszeit die Schwelle übersteigt – dann die volle Pause
         need = rule["minutes"] * 60 if gross > rule["after_min"] * 60 else 0
@@ -282,6 +286,8 @@ def compute_report(
     holidays = holidays_between(conn, d_from, d_to)
     t_start = tracking_start(user)
     day_schedule = schedule_fn(conn, user)
+    from . import breaks as breaks_mod
+    day_breaks = breaks_mod.load(conn, user["id"], d_from, d_to)
 
     # Intervalle je lokalem Tag sammeln
     per_day: Dict[date, List[tuple]] = {d: [] for d in daterange(d_from, d_to)}
@@ -341,8 +347,19 @@ def compute_report(
 
         if day_rule and day_rule["mode"] == "threshold":
             day_rule = {**day_rule, "minutes": rule["minutes"], "after_min": rule["after_min"]}
-        deducted = _break_for_day(day_rule or rule, gross, gaps, half and kind in ZERO_TARGET_KINDS)
+        eff_rule = day_rule or rule
+        items = day_breaks.get(key)
+        if items:  # nachgetragene Pausen ersetzen für diesen Tag den Standardabzug
+            deducted = breaks_mod.deduction(d, items, intervals)
+        else:
+            deducted = _break_for_day(eff_rule, gross, gaps, half and kind in ZERO_TARGET_KINDS)
         worked = gross - deducted
+        taken = gaps + deducted  # ausgestempelte Pausen (ab 15 min) + abgezogene
+        short_break = None
+        if (items or eff_rule["mode"] == "actual") and gross:
+            need = required_break_s(worked)
+            if taken < need:
+                short_break = (taken, need)
 
         if kind in ZERO_TARGET_KINDS:
             target = regular / 2 if half else 0.0
@@ -393,6 +410,9 @@ def compute_report(
         if warn_on and not before_start:
             if stamped > MAX_DAY_S:  # gutgeschriebene Schulungszeit zählt hier nicht mit
                 warnings.append({"code": "max10", "text": f"über 10 h ({fmt_duration(stamped)} h)"})
+            if short_break:
+                warnings.append({"code": "pause", "text": f"Pause zu kurz: {int(short_break[0] // 60)} statt "
+                                                          f"{int(short_break[1] // 60)} min"})
             if d in rest_short:
                 warnings.append({"code": "rest11", "text": f"Ruhezeit nur {fmt_duration(rest_short[d])} h"})
         tot["warnings"] += len(warnings)
@@ -440,6 +460,8 @@ def compute_report(
                 "worked_s": int(worked),
                 "credit_s": int(credit),
                 "break_deducted_s": int(deducted),
+                "break_taken_s": int(taken),
+                "breaks": [breaks_mod.item_out(x) for x in items] if items else None,
                 "diff_s": int(diff),
                 "target": fmt_duration(target),
                 "worked": fmt_duration(worked),

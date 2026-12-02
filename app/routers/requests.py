@@ -14,7 +14,7 @@ from ..timeutil import local_iso, now_utc_str, parse_utc, to_local, to_utc_str
 from .entries import _check_entry, resolve_user_id
 
 router = APIRouter(prefix="/api/v1/requests", tags=["Korrekturanträge"])
-KINDS = {"add": "Nachtrag", "change": "Änderung", "delete": "Löschung"}
+KINDS = {"add": "Nachtrag", "change": "Änderung", "delete": "Löschung", "breaks": "Pausen"}
 STATUS = ("offen", "genehmigt", "abgelehnt", "zurueckgezogen")
 
 
@@ -34,14 +34,20 @@ def _span(start: Optional[str], end: Optional[str]) -> str:
 
 def request_out(r: sqlite3.Row) -> dict:
     keys = r.keys()
+    if r["kind"] == "breaks":
+        from .. import breaks
+        p = breaks.from_json(r["payload"]) or {}
+        old_text = breaks.text(p.get("old") or [])
+        new_text = breaks.text(p.get("new") or []) if p.get("new") is not None else "zurück zum Standard"
     return {
         "id": r["id"], "user_id": r["user_id"], "kind": r["kind"], "kind_label": KINDS.get(r["kind"], r["kind"]),
         "entry_id": r["entry_id"],
         "old_start": local_iso(r["old_start_utc"]), "old_end": local_iso(r["old_end_utc"]),
         "start": local_iso(r["start_utc"]), "end": local_iso(r["end_utc"]),
-        "old_text": _span(r["old_start_utc"], r["old_end_utc"]) if r["kind"] != "add" else "",
-        "new_text": _span(r["start_utc"], r["end_utc"]) if r["kind"] != "delete" else "",
-        "day": (utc_day(r["start_utc"] or r["old_start_utc"]) or datetime.now().date()).isoformat(),
+        "old_text": old_text if r["kind"] == "breaks" else _span(r["old_start_utc"], r["old_end_utc"]) if r["kind"] != "add" else "",
+        "new_text": new_text if r["kind"] == "breaks" else _span(r["start_utc"], r["end_utc"]) if r["kind"] != "delete" else "",
+        "day": r["break_day"] if r["kind"] == "breaks" else
+        (utc_day(r["start_utc"] or r["old_start_utc"]) or datetime.now().date()).isoformat(),
         "reason": r["reason"], "status": r["status"],
         "created_at": local_iso(r["created_at"]), "decided_at": local_iso(r["decided_at"]),
         "decision_note": r["decision_note"],
@@ -198,6 +204,17 @@ def approve(rid: int, data: DecisionIn, admin=Depends(admin_user), conn: sqlite3
         raise HTTPException(409, "Antrag ist nicht mehr offen")
     uid, now = req["user_id"], now_utc_str()
     note = f"Korrekturantrag: {req['reason']}"[:200]
+    if req["kind"] == "breaks":
+        from .. import breaks
+        from datetime import date as _date
+        ensure_open(conn, uid, [_date.fromisoformat(req["break_day"])])
+        p = breaks.from_json(req["payload"]) or {}
+        breaks.replace(conn, uid, req["break_day"], p.get("new"), admin["id"])
+        audit(conn, admin["id"], "breaks_set", f"user:{uid}",
+              f"{req['break_day']}: {breaks.text(p.get('old') or [])} → {breaks.text(p.get('new') or [])} (Antrag {rid})")
+        _decide(conn, req, "genehmigt", admin, data.note)
+        audit(conn, admin["id"], "request_approved", f"request:{rid}", data.note or "")
+        return _notify_user(conn, rid)
     if req["kind"] in ("change", "delete"):
         e = conn.execute("SELECT * FROM entries WHERE id = ?", (req["entry_id"],)).fetchone()
         if not e:
