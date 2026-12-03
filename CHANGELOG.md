@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.36.3] – 2026-12-03
+
+### Neu
+- **Zentrale Paketquelle `https://paket.lapalutschi.de`** – jedes Release landet zusätzlich dort (per FTPS aus
+  GitHub Actions). Eine Quelle für alle Synology-Apps von rinkelzz, auch für Neuinstallationen; die eingebaute
+  Paketquelle `http://127.0.0.1:8765/spk` bleibt erhalten.
+
 ## [0.36.2] – 2026-12-03
 
 ### Behoben
@@ -530,6 +537,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.36.3]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.3
 [0.36.2]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.2
 [0.36.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.1
 [0.36.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.0

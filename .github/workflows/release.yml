@@ -75,3 +75,15 @@ jobs:
         run: |
           gh release create "$TAG" dist/*.spk dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
             --title "Zeiterfassung $TAG" --notes-file notes.md
+
+      # Zusätzlich in die zentrale Paketquelle https://paket.lapalutschi.de (KeyHelp, per FTPS).
+      # Secrets im Repo: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_DIR (Webroot aus Sicht des FTP-Benutzers).
+      # Ohne FTP_HOST wird der Schritt übersprungen.
+      - name: Zentrale Paketquelle
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+          FEED_URL: https://paket.lapalutschi.de
+        run: python3 synology/publish_feed.py dist/*-noarch.spk --notes notes.md

@@ -153,15 +153,20 @@ Danach in dieser Reihenfolge: Updates, Datensicherung, Reverse Proxy, iPhone, Ma
 
 ### Updates über das Paket-Zentrum
 
-Die App ist ihre eigene Paketquelle (ab Version 0.8.1) – neue Releases von GitHub erscheinen im
-Paket-Zentrum zum Aktualisieren. Einmalig einrichten:
+Neue Releases erscheinen im Paket-Zentrum zum Aktualisieren. Einmalig einrichten:
 
 1. **Paket-Zentrum → Einstellungen → Allgemein → Vertrauensebene:** „Beliebiger Herausgeber“
    (das Paket ist nicht von Synology signiert).
-2. **Paket-Zentrum → Einstellungen → Paketquellen → Hinzufügen:** Name `Zeiterfassung`,
-   Ort `http://127.0.0.1:8765/spk`.
+2. **Paket-Zentrum → Einstellungen → Paketquellen → Hinzufügen** – eine von beiden:
+   - **Zentrale Paketquelle (empfohlen):** Name `rinkelzz`, Ort `https://paket.lapalutschi.de` – eine Quelle
+     für alle Synology-Apps von rinkelzz, auch zum Neuinstallieren. Die NAS braucht dafür Internet.
+   - **App als eigene Paketquelle:** Name `Zeiterfassung`, Ort `http://127.0.0.1:8765/spk` – funktioniert, solange
+     die App läuft (Updates holt sie selbst bei GitHub).
 
-Die App prüft etwa alle 30 Minuten (oder per „Jetzt prüfen“ unter Verwaltung → Sicherung & Updates), lädt eine
+Ein DSM-Update auf Xpenology/Arc-Loader setzt die Paketquellen manchmal zurück – mit der zentralen Quelle muss dann
+nur ein Eintrag neu angelegt werden.
+
+Bei der eingebauten Quelle prüft die App etwa alle 30 Minuten (oder per „Jetzt prüfen“ unter Verwaltung → Sicherung & Updates), lädt eine
 neue SPK auf die NAS und bietet sie dort an. Die Paketquelle antwortet nur im lokalen Netz.
 
 ### Datensicherung
