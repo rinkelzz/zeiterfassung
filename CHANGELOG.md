@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
 
 ### Geändert
 - **Hinweis zur Paketquelle** unter *Verwaltung → Sicherung & Updates* empfiehlt jetzt die zentrale Quelle
-  `https://paket.lapalutschi.de` – damit sind im Paket-Zentrum unter *Community* alle Synology-Apps von rinkelzz
+  `https://paket.lapalutschi.de` – damit sind im Paket-Zentrum unter *Community* alle Lapalutschi-Apps
   zu sehen. Die eingebaute Quelle `http://127.0.0.1:8765/spk` steht weiter als Variante ohne Internet darunter.
 
 ## [0.36.3] – 2026-12-03
