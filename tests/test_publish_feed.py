@@ -115,3 +115,21 @@ def test_main_lokal(tmp_path, monkeypatch):
     meta = json.loads((tmp_path / "f" / "meta" / f"{PKG}.json").read_text(encoding="utf-8"))
     assert meta["entry"]["link"].startswith(f"https://paket.example.org/spk/{PKG}/")
     assert "etwas" in meta["entry"]["changelog"]
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("key.example.org", ("key.example.org", None)),
+    ("  key.example.org \n", ("key.example.org", None)),
+    ("ftp://key.example.org", ("key.example.org", None)),
+    ("ftps://key.example.org:2121/www/", ("key.example.org", 2121)),
+    ("https://user@key.example.org/", ("key.example.org", None)),
+    ("", ("", None)),
+])
+def test_parse_host(value, expected):
+    assert pf.parse_host(value) == expected
+
+
+def test_main_unbekannter_host_klare_meldung(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FTP_HOST", "gibt-es-nicht.invalid")
+    assert pf.main([str(make_spk(tmp_path))]) == 1
+    assert "kein gültiger Servername" in capsys.readouterr().out

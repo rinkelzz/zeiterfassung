@@ -29,6 +29,7 @@ import os
 import posixpath
 import re
 import shutil
+import socket
 import ssl
 import sys
 import tarfile
@@ -258,6 +259,20 @@ def publish(spk: Path, target, feed_url: str = DEFAULT_FEED_URL, notes: str = ""
     return meta
 
 
+def parse_host(value: str) -> Tuple[str, Optional[int]]:
+    """FTP_HOST tolerant lesen: 'ftp://host:21/pfad', 'ftps://host', 'host:2121', ' host ' → (host, port)."""
+    v = (value or "").strip()
+    v = re.sub(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", "", v)  # ftp://, ftps://, https://
+    v = v.split("/", 1)[0]
+    if "@" in v:
+        v = v.rsplit("@", 1)[1]
+    port = None
+    m = re.match(r"^(.*):(\d+)$", v)
+    if m and not v.startswith("["):
+        v, port = m.group(1), int(m.group(2))
+    return v.strip(), port
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("spk", type=Path)
@@ -271,12 +286,21 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.local:
         target = LocalTarget(args.local)
     else:
-        host = os.environ.get("FTP_HOST", "").strip()
+        host, port = parse_host(os.environ.get("FTP_HOST", ""))
         if not host:
             print("::notice::FTP_HOST nicht gesetzt – zentrale Paketquelle übersprungen")
             return 0
-        target = FtpTarget(host, os.environ["FTP_USER"], os.environ["FTP_PASSWORD"],
-                           int(os.environ.get("FTP_PORT") or 21), os.environ.get("FTP_DIR", ""))
+        port = int(os.environ.get("FTP_PORT") or port or 21)
+        try:
+            target = FtpTarget(host, os.environ.get("FTP_USER", ""), os.environ.get("FTP_PASSWORD", ""),
+                               port, os.environ.get("FTP_DIR", ""))
+        except socket.gaierror:
+            print("::error::FTP_HOST ist kein gültiger Servername (Tippfehler im Secret? Erwartet z. B. "
+                  "„key.example.org“ – ohne https://, ohne Leerzeichen).")
+            return 1
+        except ftplib.error_perm as e:
+            print(f"::error::FTP-Anmeldung abgelehnt ({e}) – FTP_USER/FTP_PASSWORD prüfen.")
+            return 1
     try:
         publish(args.spk, target, feed_url, notes, args.keep)
     finally:
