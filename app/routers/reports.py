@@ -16,7 +16,7 @@ from ..db import audit, company_workdays, get_db, get_setting
 from ..mailer import FORMATS, TRANSPORTS, MailError, mail_ready, not_ready_message, send_mail, send_report, valid_email
 from ..report_files import parse_period, render
 from ..dsm import write_ui_config
-from ..holidays import BUNDESLAENDER, holidays_for_year, parse_company_free_days, parse_regional, regional_all, regional_options
+from ..holidays import BUNDESLAENDER, half_free_for_year, holidays_for_year, parse_company_free_days, parse_half_free_days, parse_regional, regional_all, regional_options
 from ..reports import (
     ABSENCE_KINDS,
     BREAK_MODES,
@@ -101,7 +101,11 @@ def list_holidays(
     """Feiertage und betriebsfreie Tage eines Jahres für das eingestellte Bundesland."""
     year = year or today_local().year
     bl = get_setting(conn, "bundesland")
-    days = holidays_for_year(year, bl, get_setting(conn, "company_free_days"), get_setting(conn, "regional_holidays") or "default")
+    raw = get_setting(conn, "company_free_days")
+    days = holidays_for_year(year, bl, raw, get_setting(conn, "regional_holidays") or "default")
+    for d, n in half_free_for_year(year, raw).items():
+        days.setdefault(d, n)
+    days = dict(sorted(days.items()))
     return {
         "year": year,
         "bundesland": bl,
@@ -459,7 +463,8 @@ def mail_test(data: MailTestIn, admin=Depends(admin_user), conn: sqlite3.Connect
 
 class SettingsIn(BaseModel):
     bundesland: Optional[str] = None
-    company_free_days: Optional[str] = Field(None, max_length=300, description="z. B. 12-24, 12-31")
+    company_free_days: Optional[str] = Field(None, max_length=300, description="z. B. 12-24, 12-31 – halbe Tage: 12-24 halb")
+    half_free_vacation: Optional[bool] = Field(None, description="halbe Betriebsruhetage: andere Hälfte automatisch als Urlaub")
     theme_default: Optional[str] = Field(None, description="Standard-Design für alle (classic, dsm, dark, warm)")
     company_workdays: Optional[List[int]] = Field(None, description="Arbeitstage der Firma (1 = Mo … 7 = So), im Abwesenheitskalender weiß")
     regional_holidays: Optional[List[str]] = Field(
@@ -521,6 +526,7 @@ def _settings_out(conn) -> dict:
     return {
         "bundesland": get_setting(conn, "bundesland"),
         "company_free_days": get_setting(conn, "company_free_days"),
+        "half_free_vacation": get_setting(conn, "half_free_vacation") != "0",
         "regional_options": regional_options(get_setting(conn, "bundesland")),
         "regional_by_land": regional_all(),
         "theme_default": get_setting(conn, "theme_default") or "classic",
@@ -618,9 +624,14 @@ def update_settings(data: SettingsIn, admin=Depends(admin_user), conn: sqlite3.C
         raw = data.company_free_days or ""
         parts = [p.strip() for p in raw.split(",") if p.strip()]
         valid = parse_company_free_days(raw)
-        if len(valid) != len(parts):
-            raise HTTPException(400, "Betriebsfreie Tage im Format MM-TT angeben, z. B. 12-24, 12-31")
-        _set(conn, "company_free_days", ", ".join(f"{m:02d}-{d:02d}" for m, d in valid))
+        half = parse_half_free_days(raw)
+        if len(valid) + len(half) != len(parts):
+            raise HTTPException(400, "Betriebsfreie Tage im Format MM-TT angeben, z. B. 12-24, 12-31 – "
+                                     "halbe Tage mit „halb“, z. B. 12-24 halb")
+        _set(conn, "company_free_days", ", ".join([f"{m:02d}-{d:02d}" for m, d in valid]
+                                                  + [f"{m:02d}-{d:02d} halb" for m, d in half]))
+    if data.half_free_vacation is not None:
+        _set(conn, "half_free_vacation", "1" if data.half_free_vacation else "0")
     if data.auto_break is not None and data.break_mode is None:
         _set(conn, "break_mode", "arbzg" if data.auto_break else "none")
     if data.break_mode is not None:
@@ -719,6 +730,9 @@ def update_settings(data: SettingsIn, admin=Depends(admin_user), conn: sqlite3.C
     if changes:
         logged = {k: ("***" if k in ("smtp_password", "graph_secret", "graph_cert_pem") else v) for k, v in changes.items()}
         audit(conn, admin["id"], "settings_updated", ",".join(sorted(changes)), str(logged))
+    if {"company_free_days", "half_free_vacation", "bundesland"} & set(changes):
+        from ..auto_absences import ensure_half_free_vacation
+        ensure_half_free_vacation(conn)
     return _settings_out(conn)
 
 

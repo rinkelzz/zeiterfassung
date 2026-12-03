@@ -286,6 +286,15 @@ def _loop(interval: float) -> None:
         except Exception as e:  # noqa: BLE001
             print(f"[zeiterfassung] Mail-Zeitplan: {e}", flush=True)
         try:
+            from .auto_absences import ensure_half_free_vacation  # 24./31.12.: halber Urlaub (neue Jahre, neue Leute)
+            conn = connect()
+            try:
+                ensure_half_free_vacation(conn)
+            finally:
+                conn.close()
+        except Exception as e:  # noqa: BLE001
+            print(f"[zeiterfassung] halbe Betriebsruhetage: {e}", flush=True)
+        try:
             from . import forgotten  # vergessenes Ausstempeln: erinnern / beenden
             conn = connect()
             try:

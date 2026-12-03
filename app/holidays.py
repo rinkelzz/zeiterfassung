@@ -188,6 +188,36 @@ def parse_company_free_days(raw: str) -> list:
     return result
 
 
+_HALF = ("halb", "½", "/2", "h")
+
+
+def parse_half_free_days(raw: str) -> list:
+    """Halbe betriebsfreie Tage: '12-24 halb, 12-31 halb' (auch '12-24½', '12-24/2', '12-24h') → [(12, 24), (12, 31)]."""
+    result = []
+    for part in (raw or "").split(","):
+        part = part.strip().lower()
+        tail = next((t for t in _HALF if part.endswith(t)), None)
+        if not tail:
+            continue
+        try:
+            mm, dd = part[: -len(tail)].strip().split("-")
+            date(2024, int(mm), int(dd))
+            result.append((int(mm), int(dd)))
+        except ValueError:
+            continue
+    return result
+
+
+def half_free_for_year(year: int, company_free_days: str) -> Dict[date, str]:
+    out = {}
+    for mm, dd in parse_half_free_days(company_free_days):
+        try:
+            out[date(year, mm, dd)] = "Betriebsruhe (½)"
+        except ValueError:
+            continue
+    return out
+
+
 def holidays_for_year(year: int, bundesland: str, company_free_days: str = "", regional: str = "default") -> Dict[date, str]:
     """Feiertage plus betriebsfreie Tage eines Jahres: {Datum: Name}.
     regional: gespeicherte Auswahl regionaler Feiertage (siehe REGIONAL), 'default' = Voreinstellung."""

@@ -23,6 +23,11 @@ async def lifespan(app: FastAPI):
     try:
         write_ui_config(conn)
         publish_proxy_files()
+        try:  # halbe Betriebsruhetage: halben Urlaub für kommende Tage buchen
+            from .auto_absences import ensure_half_free_vacation
+            ensure_half_free_vacation(conn)
+        except Exception as e:  # noqa: BLE001
+            print(f"[zeiterfassung] halbe Betriebsruhetage: {e}", flush=True)
     finally:
         conn.close()
     if settings.mail_scheduler:

@@ -312,3 +312,7 @@ td.stamps { font-size: 14px; line-height: 1.5; white-space: nowrap; }
 .foot a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
           text-underline-offset: 2px; }
 .foot a:hover { color: var(--text); }
+
+/* Urlaubsanspruch je Jahr */
+.vy { display: grid; gap: 8px; margin-top: 8px; justify-items: start; }
+.vyrows { display: grid; gap: 4px; }

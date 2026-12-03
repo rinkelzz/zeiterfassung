@@ -1532,6 +1532,11 @@ function openUserEdit(tr) {
           <label>Urlaub/Jahr <input class="uv w64" type="number" step="0.5" min="0" max="60" value="${u.vacation_days_per_year}"></label>
           <label>Resturlaub-Übertrag <input class="ur w64" type="number" step="0.5" value="${u.carryover_vacation}"></label>
         </div>
+        <div class="vy">
+          <span class="muted small">Abweichender Anspruch in einzelnen Jahren, z. B. für Azubis – auch im Voraus:</span>
+          <div class="vyrows">${Object.entries(u.vacation_years || {}).map(([y, d]) => vyRow(y, d)).join("")}</div>
+          <button class="mini" data-vy="add">+ Jahr</button>
+        </div>
       </fieldset>
     </div>
     <div class="row">
@@ -1546,6 +1551,23 @@ function openUserEdit(tr) {
   </div></td>`;
   tr.after(row);
 }
+
+function vyRow(year, days) {
+  return `<div class="row vyrow"><label>Jahr <input class="vyy w80" type="number" min="1990" max="2100" value="${year || ""}"></label>
+    <label>Urlaubstage <input class="vyd w64" type="number" step="0.5" min="0" max="60" value="${days ?? ""}"></label>
+    <button class="mini" data-vy="del" title="Jahr entfernen – dann gilt der Standard" aria-label="Jahr entfernen">${ic("trash")}</button></div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-vy]");
+  if (!b) return;
+  e.preventDefault();
+  if (b.dataset.vy === "del") { b.closest(".vyrow").remove(); return; }
+  const rows = b.closest(".vy").querySelector(".vyrows");
+  const years = [...rows.querySelectorAll(".vyy")].map(i => Number(i.value)).filter(Boolean);
+  const next = years.length ? Math.max(...years) + 1 : new Date().getFullYear() + 1;
+  const std = b.closest("tr").querySelector(".uv").value;
+  rows.insertAdjacentHTML("beforeend", vyRow(next, std));
+});
 
 async function saveUserRow(btn) {
   const tr = btn.closest("tr"); $("usersErr").textContent = "";
@@ -1565,6 +1587,15 @@ async function saveUserRow(btn) {
     const pw = tr.querySelector(".up").value;
     if (pw) body.password = pw;
     await api("users/" + tr.dataset.id, { method: "PATCH", body });
+    const vyBox = tr.querySelector(".vy");
+    if (vyBox) {
+      const years = {};
+      for (const r of vyBox.querySelectorAll(".vyrow")) {
+        const y = r.querySelector(".vyy").value, d = r.querySelector(".vyd").value;
+        if (y && d !== "") years[y] = Number(d);
+      }
+      await api(`users/${tr.dataset.id}/vacation-years`, { method: "PUT", body: { years } });
+    }
     if (Number(tr.dataset.id) === state.me.id) state.me = await api("me");
     await loadAdmin();
     okMsg($("usersErr"), "Gespeichert.");
@@ -1616,6 +1647,7 @@ async function loadSettingsForm() {
   $("setBl").innerHTML = `<optgroup label="Deutschland">${bl.filter(([k]) => k !== "AT").map(blOpt).join("")}</optgroup>` +
     `<optgroup label="Österreich">${bl.filter(([k]) => k === "AT").map(blOpt).join("")}</optgroup>`;
   $("setBl").value = s.bundesland; $("setFree").value = s.company_free_days;
+  $("setHalfVac").checked = s.half_free_vacation !== false;
   $("setTheme").innerHTML = Object.entries(s.themes || {}).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   $("setTheme").value = s.theme_default || "classic";
   const cw = new Set(s.company_workdays || [1, 2, 3, 4, 5]);
@@ -1682,6 +1714,7 @@ async function saveSettings() {
   $("setErr").textContent = "";
   try {
     await api("settings", { method: "PATCH", body: { bundesland: $("setBl").value, company_free_days: $("setFree").value,
+      half_free_vacation: $("setHalfVac").checked,
       regional_holidays: $$(".regHol").filter(c => c.checked).map(c => c.value),
       theme_default: $("setTheme").value,
       company_workdays: $$(".cwd").filter(c => c.checked).map(c => Number(c.value)),

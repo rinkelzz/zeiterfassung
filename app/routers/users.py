@@ -1,7 +1,7 @@
 """Nutzerverwaltung für Admins."""
 import sqlite3
 from datetime import date, timedelta
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
@@ -119,7 +119,8 @@ def list_users(include_inactive: bool = False, admin=Depends(admin_user), conn: 
     out = []
     for r in conn.execute(sql).fetchall():
         s = schedule_on(conn, r["id"], today)
-        out.append({**user_out(r), "day_hours": parse_day_hours(s["day_hours"]) if s else None})
+        out.append({**user_out(r), "day_hours": parse_day_hours(s["day_hours"]) if s else None,
+                    "vacation_years": vacation_years(conn, r["id"])})
     return out
 
 
@@ -157,6 +158,11 @@ def create_user(data: UserCreate, admin=Depends(admin_user), conn: sqlite3.Conne
         (cur.lastrowid, FOREVER, data.weekly_hours, ",".join(str(d) for d in data.workdays), now_utc_str()),
     )
     audit(conn, admin["id"], "user_created", f"user:{cur.lastrowid}", data.username)
+    try:  # halbe Betriebsruhetage (24./31.12.) auch für neue Mitarbeiter buchen
+        from ..auto_absences import ensure_half_free_vacation
+        ensure_half_free_vacation(conn)
+    except Exception:  # noqa: BLE001
+        pass
     return user_out(_get_user(conn, cur.lastrowid))
 
 
@@ -239,6 +245,36 @@ def update_user(user_id: int, data: UserUpdate, admin=Depends(admin_user), conn:
             conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         audit(conn, admin["id"], "user_updated", f"user:{user_id}", ",".join(sorted(changes)))
     return user_out(_get_user(conn, user_id))
+
+
+class VacationYearsIn(BaseModel):
+    years: Dict[int, float] = Field(default_factory=dict, description="{Jahr: Urlaubstage} – abweichend vom Standard; "
+                                                                      "fehlende Jahre gelten mit dem Standard")
+
+
+def vacation_years(conn: sqlite3.Connection, user_id: int) -> Dict[str, float]:
+    return {str(r["year"]): r["days"] for r in conn.execute(
+        "SELECT year, days FROM vacation_entitlements WHERE user_id = ? ORDER BY year", (user_id,))}
+
+
+@router.put("/{user_id}/vacation-years")
+def set_vacation_years(user_id: int, data: VacationYearsIn, admin=Depends(admin_user),
+                       conn: sqlite3.Connection = Depends(get_db)):
+    """Urlaubsanspruch für einzelne Jahre abweichend vom Standard, z. B. bei Azubis – auch im Voraus."""
+    _get_user(conn, user_id)
+    for y, d in data.years.items():
+        if not 1990 <= int(y) <= 2100:
+            raise HTTPException(400, f"Jahr {y} ungültig")
+        if not 0 <= d <= 60:
+            raise HTTPException(400, f"Urlaubstage für {y}: 0 bis 60")
+    old = vacation_years(conn, user_id)
+    conn.execute("DELETE FROM vacation_entitlements WHERE user_id = ?", (user_id,))
+    for y, d in sorted(data.years.items()):
+        conn.execute("INSERT INTO vacation_entitlements(user_id, year, days) VALUES (?, ?, ?)", (user_id, int(y), _half(d)))
+    new = vacation_years(conn, user_id)
+    if new != old:
+        audit(conn, admin["id"], "vacation_years", f"user:{user_id}", f"{old or '–'} → {new or '–'}")
+    return {"years": new}
 
 
 @router.delete("/{user_id}")

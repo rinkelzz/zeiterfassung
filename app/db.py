@@ -6,7 +6,7 @@ from typing import Iterator
 from .config import settings
 from .timeutil import local_date_of, now_utc_str
 
-SCHEMA_VERSION = 22
+SCHEMA_VERSION = 23
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -126,6 +126,7 @@ DEFAULT_SETTINGS = {
     "bundesland": "NW",
     # Betriebsfreie Tage, jedes Jahr gleich: "12-24, 12-31"
     "company_free_days": "",
+    "half_free_vacation": "1",   # halbe Betriebsruhetage („12-24 halb“): andere Hälfte automatisch als Urlaub buchen
     "regional_holidays": "default",
     "theme_default": "classic",
     "company_name": "",
@@ -406,6 +407,22 @@ def migrate(conn: sqlite3.Connection) -> None:
             conn.execute("ALTER TABLE correction_requests ADD COLUMN break_day TEXT")
         if cols and "payload" not in cols:
             conn.execute("ALTER TABLE correction_requests ADD COLUMN payload TEXT")
+    if version < 23:
+        # Urlaubsanspruch je Jahr abweichend vom Standard (z. B. Azubis) – auch im Voraus
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS vacation_entitlements ("
+            " user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+            " year INTEGER NOT NULL, days REAL NOT NULL,"
+            " PRIMARY KEY (user_id, year))"
+        )
+        # automatisch gebuchte halbe Urlaubstage an halben Betriebsruhetagen (24./31.12.) – merkt sich,
+        # was schon gebucht war, damit ein gelöschter Eintrag nicht wiederkommt
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS auto_absences ("
+            " user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,"
+            " day TEXT NOT NULL, created_at TEXT NOT NULL,"
+            " PRIMARY KEY (user_id, day))"
+        )
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 

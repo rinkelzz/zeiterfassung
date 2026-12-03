@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.37.0] – 2026-12-03
+
+### Neu
+- **Urlaubsanspruch je Jahr** – beim Mitarbeiter unter *Konten* lassen sich einzelne Jahre abweichend vom Standard
+  einstellen, auch im Voraus (z. B. für Azubis: 2027 25 Tage, 2028 27 Tage). Fehlende Jahre gelten mit dem Standard,
+  Resturlaub wird wie gewohnt übertragen. Änderungen stehen im Protokoll.
+- **Halbe Betriebsruhetage** – unter *Einstellungen → Betriebsfreie Tage* z. B. „12-24 halb, 12-31 halb“: Der Tag
+  zählt mit halbem Soll. Auf Wunsch (voreingestellt) bucht die App die andere Hälfte automatisch als halben
+  Urlaubstag – für alle, die an dem Tag Soll hätten, auch für neue Mitarbeiter und kommende Jahre. Löscht man den
+  Eintrag bei jemandem (weil er arbeitet), kommt er nicht wieder. Gebucht wird nur für heute und kommende Tage, nie in
+  abgeschlossenen Monaten.
+
 ## [0.36.4] – 2026-12-03
 
 ### Geändert
@@ -544,6 +556,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.37.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.37.0
 [0.36.4]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.4
 [0.36.3]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.3
 [0.36.2]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.2

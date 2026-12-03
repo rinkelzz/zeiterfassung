@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional
 
 from .db import get_setting
-from .holidays import holidays_for_year
+from .holidays import half_free_for_year, holidays_for_year
 from .timeutil import (
     day_start_utc,
     daterange,
@@ -239,6 +239,25 @@ def holidays_between(conn: sqlite3.Connection, d_from: date, d_to: date) -> Dict
     return result
 
 
+def half_free_between(conn: sqlite3.Connection, d_from: date, d_to: date,
+                      holidays: Optional[Dict[date, str]] = None) -> Dict[date, str]:
+    """Halbe Betriebsruhetage (z. B. 24./31.12.): halbes Soll. Fällt der Tag auf einen Feiertag, gilt der Feiertag."""
+    raw = get_setting(conn, "company_free_days") or ""
+    out: Dict[date, str] = {}
+    for year in range(d_from.year, d_to.year + 1):
+        for d, name in half_free_for_year(year, raw).items():
+            if d_from <= d <= d_to and not (holidays and d in holidays):
+                out[d] = name
+    return out
+
+
+def entitlement_for(conn: sqlite3.Connection, user: sqlite3.Row, year: int) -> float:
+    """Urlaubsanspruch eines Jahres: abweichender Wert für das Jahr, sonst der Standard beim Mitarbeiter."""
+    r = conn.execute("SELECT days FROM vacation_entitlements WHERE user_id = ? AND year = ?",
+                     (user["id"], year)).fetchone()
+    return float(r["days"]) if r else float(user["vacation_days_per_year"] or 0)
+
+
 def _break_for_day(rule: Dict, gross: float, gaps: float, half_day: bool) -> float:
     if gross <= 0:
         return 0
@@ -284,6 +303,7 @@ def compute_report(
         )
     }
     holidays = holidays_between(conn, d_from, d_to)
+    half_free = half_free_between(conn, d_from, d_to, holidays)
     t_start = tracking_start(user)
     day_schedule = schedule_fn(conn, user)
     from . import breaks as breaks_mod
@@ -344,6 +364,8 @@ def compute_report(
         half = bool(ab["half_day"]) if ab else False
         holiday = holidays.get(d)
         regular, day_rule = day_schedule(d)
+        hf = half_free.get(d)
+        base = regular / 2 if hf else regular  # halber Betriebsruhetag: halbes Soll
 
         if day_rule and day_rule["mode"] == "threshold":
             day_rule = {**day_rule, "minutes": rule["minutes"], "after_min": rule["after_min"]}
@@ -362,21 +384,24 @@ def compute_report(
                 short_break = (taken, need)
 
         if kind in ZERO_TARGET_KINDS:
-            target = regular / 2 if half else 0.0
+            # die Abwesenheit deckt einen halben oder ganzen Tag des vollen Solls; was übrig bleibt, ist Soll
+            target = max(0.0, base - (regular / 2 if half else regular))
             label = ABSENCE_KINDS[kind] + (" (½)" if half else "")
         elif kind:  # gleittag / mehrarbeit / schulung: Soll bleibt
-            target = 0.0 if holiday else regular
+            target = 0.0 if holiday else base
             label = ABSENCE_KINDS.get(kind, kind) + (" (½)" if half else "")
         elif holiday:
             kind, target, label = "feiertag", 0.0, holiday
         else:
-            target, label = regular, None
+            target, label = base, hf
+        if hf and kind and kind != "feiertag":
+            label = f"{label} · {hf}"
 
         before_start = t_start is not None and d < t_start
         counts = not before_start and d <= today
         credit = 0.0
         if kind in CREDIT_KINDS and not holiday and counts:
-            credit = regular / 2 if half else regular
+            credit = min(base, regular / 2 if half else regular)
         stamped = worked
         worked += credit
         if not counts:  # Zukunft und Zeit vor Erfassungsbeginn zählen nicht
@@ -448,6 +473,7 @@ def compute_report(
                 "half_day": half,
                 "absence_label": label,
                 "holiday": holiday,
+                "half_free": hf,
                 "workday": regular > 0,
                 "before_start": before_start,
                 "overtime_day": key in flags,
@@ -581,9 +607,9 @@ def vacation_account(conn: sqlite3.Connection, user: sqlite3.Row, year: int) -> 
         else:
             taken_by_year[d.year][1] += val
 
-    entitlement = float(user["vacation_days_per_year"] or 0)
     carry = float(user["carryover_vacation"] or 0)
     for y in range(start.year, year + 1):
+        entitlement = entitlement_for(conn, user, y)
         taken, planned = taken_by_year.get(y, [0.0, 0.0])
         remaining = entitlement + carry - taken - planned
         if y == year:
