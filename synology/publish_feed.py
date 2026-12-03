@@ -4,7 +4,7 @@
 Aufbau auf dem Server (Webroot der Paketquelle):
     index.php                     liefert dem Paket-Zentrum die Paketliste (aus meta/*.json)
     spk/<paket>/<datei>.spk       die letzten KEEP Versionen je Paket
-    icons/<paket>.png, <paket>_256.png
+    img/<paket>.png, <paket>_256.png   (nicht „icons/“ – den Pfad belegt Apache global per Alias)
     meta/<paket>.json             Eintrag fürs Paket-Zentrum (neueste Version)
 
 Alles, was dafür nötig ist, steht in der SPK selbst (INFO und Icons) – das Skript ist deshalb für
@@ -90,7 +90,7 @@ def build_meta(info: Dict[str, str], spk_name: str, size: int, md5: str, feed_ur
     if not NAME_RE.match(pkg):
         raise ValueError(f"ungültiger Paketname: {pkg!r}")
     base = feed_url.rstrip("/")
-    icon, icon256 = f"{base}/icons/{pkg}.png", f"{base}/icons/{pkg}_256.png"
+    icon, icon256 = f"{base}/img/{pkg}.png", f"{base}/img/{pkg}_256.png"
     repo_url = info.get("maintainer_url", "")
     entry = {
         "package": pkg,
@@ -238,15 +238,15 @@ def publish(spk: Path, target, feed_url: str = DEFAULT_FEED_URL, notes: str = ""
     meta = build_meta(info, spk.name, len(data), md5, feed_url, notes)
     pkg = info["package"]
 
-    for d in (f"spk/{pkg}", "icons", "meta"):
+    for d in (f"spk/{pkg}", "img", "meta"):
         target.mkdirs(d)
     log(f"SPK hochladen: spk/{pkg}/{spk.name} ({len(data)} Bytes)")
     target.put_file(spk, f"spk/{pkg}/{spk.name}.part")
     target.rename(f"spk/{pkg}/{spk.name}.part", f"spk/{pkg}/{spk.name}")
     if icon:
-        target.put(icon, f"icons/{pkg}.png")
+        target.put(icon, f"img/{pkg}.png")
     if icon256:
-        target.put(icon256, f"icons/{pkg}_256.png")
+        target.put(icon256, f"img/{pkg}_256.png")
     # zuletzt der Eintrag – erst ab jetzt bietet das Paket-Zentrum die neue Version an
     target.put(json.dumps(meta, ensure_ascii=False, indent=1).encode("utf-8"), f"meta/{pkg}.json.part")
     target.rename(f"meta/{pkg}.json.part", f"meta/{pkg}.json")

@@ -47,7 +47,7 @@ def test_build_meta():
     assert meta["os_min_ver"] == "7.0-40000"
     assert e["package"] == "zeiterfassung" and e["version"] == "2.0.0-0001"
     assert e["link"] == "https://paket.example.org/spk/zeiterfassung/zeiterfassung-2.0.0-0001-noarch.spk"
-    assert e["thumbnail"][0] == "https://paket.example.org/icons/zeiterfassung.png"
+    assert e["thumbnail"][0] == "https://paket.example.org/img/zeiterfassung.png"
     assert e["md5"] == "abc" and e["size"] == 1234
     assert e["qupgrade"] is True and e["beta"] is False
     assert e["changelog"] == "Neu\n- Fett und Link"
@@ -82,8 +82,8 @@ def test_publish_lokal_ende_zu_ende(tmp_path):
 
     spks = sorted(p.name for p in (feed / "spk" / "zeiterfassung").iterdir())
     assert spks == [f"zeiterfassung-{v}-0001-noarch.spk" for v in ("1.1.0", "1.2.0", "1.3.0")]
-    assert (feed / "icons" / "zeiterfassung.png").read_bytes() == b"png72"
-    assert (feed / "icons" / "zeiterfassung_256.png").read_bytes() == b"png256"
+    assert (feed / "img" / "zeiterfassung.png").read_bytes() == b"png72"
+    assert (feed / "img" / "zeiterfassung_256.png").read_bytes() == b"png256"
     assert not list(feed.rglob("*.part"))
 
     meta = json.loads((feed / "meta" / "zeiterfassung.json").read_text(encoding="utf-8"))
@@ -96,7 +96,7 @@ def test_publish_lokal_ende_zu_ende(tmp_path):
 def test_publish_ohne_icons(tmp_path):
     feed = tmp_path / "feed"
     pf.publish(make_spk(tmp_path, icons=False), pf.LocalTarget(feed), log=lambda *_: None)
-    assert not (feed / "icons" / "zeiterfassung.png").exists()
+    assert not (feed / "img" / "zeiterfassung.png").exists()
     assert (feed / "meta" / "zeiterfassung.json").exists()
 
 
