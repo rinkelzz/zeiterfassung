@@ -7,6 +7,7 @@ if [ ! -f "${CONFIG}" ]; then
     {
         echo "# Zeiterfassung – Einstellungen. Nach Änderungen das Paket neu starten."
         echo "ZE_PORT=8765"
+        echo "ZE_HOST=127.0.0.1   # 0.0.0.0 = auch direkt im Netzwerk erreichbar (in der App: Verwaltung → System → Erreichbarkeit)"
         echo "ZE_PUBLIC_URL=\"${wizard_public_url:-}\""
         echo "ZE_ROOT_PATH=\"\""
         echo "ZE_COOKIE_SECURE=0"

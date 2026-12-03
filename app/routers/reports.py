@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from .. import csvsafe
+from .. import csvsafe, netcfg
 from ..config import THEMES, settings as app_settings
 from ..db import audit, company_workdays, get_db, get_setting
 from ..mailer import FORMATS, TRANSPORTS, MailError, mail_ready, not_ready_message, send_mail, send_report, valid_email
@@ -524,6 +524,8 @@ def _cert_thumbprint(conn) -> str:
 def _settings_out(conn) -> dict:
     rule = break_rule(conn)
     return {
+        "lan_access": netcfg.lan_access(),
+        "lan_access_configured": netcfg.configured_lan(),
         "bundesland": get_setting(conn, "bundesland"),
         "company_free_days": get_setting(conn, "company_free_days"),
         "half_free_vacation": get_setting(conn, "half_free_vacation") != "0",
@@ -591,6 +593,22 @@ def get_settings(request: Request, user=Depends(current_user), conn: sqlite3.Con
         for k in [k for k in out if k.startswith("smtp_")]:
             out.pop(k)
     return out
+
+
+class LanIn(BaseModel):
+    lan: bool
+
+
+@router.post("/settings/lan", tags=["Einstellungen"])
+def change_lan(data: LanIn, admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_db)):
+    """Direkt im Netzwerk erreichbar (http://NAS:8765) ein- oder ausschalten – gilt nach dem Neustart des Pakets."""
+    if data.lan != netcfg.configured_lan():
+        try:
+            netcfg.write_host(netcfg.LAN_HOST if data.lan else netcfg.LOCAL_HOST)
+        except OSError as e:
+            raise HTTPException(500, f"config.env nicht schreibbar: {e}")
+        audit(conn, admin["id"], "lan_access_changed", "settings", "Direktzugriff im Netzwerk " + ("an" if data.lan else "aus"))
+    return {"lan_access": netcfg.lan_access(), "lan_access_configured": netcfg.configured_lan()}
 
 
 @router.patch("/settings", tags=["Einstellungen"])

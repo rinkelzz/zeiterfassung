@@ -80,6 +80,30 @@ def is_admin(user):
         return False
 
 
+def _netloc(url):
+    m = re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://([^/?#]*)", url or "")
+    host = (m.group(1) if m else "").lower()
+    for port in (":80", ":443"):
+        if host.endswith(port):
+            host = host[: -len(port)]
+    return host
+
+
+def cross_site(env):
+    """Grund, wenn eine ändernde Anfrage von einer fremden Webseite kommt – sonst None.
+
+    Die App prüft CSRF hinter app.cgi nicht selbst (der Proxy-Schlüssel gilt dort als eigener Header). Deshalb
+    hier: Sec-Fetch-Site „cross-site“ oder ein Origin, der nicht zur DSM-Adresse passt, wird abgelehnt."""
+    site = (env.get("HTTP_SEC_FETCH_SITE") or "").lower()
+    if site == "cross-site":
+        return "Anfrage von einer fremden Webseite abgelehnt"
+    origin = env.get("HTTP_ORIGIN")
+    if origin is not None and site not in ("same-origin", "none"):
+        if origin == "null" or _netloc(origin) != _netloc("x://" + (env.get("HTTP_HOST") or "")):
+            return "Anfrage von einer fremden Webseite abgelehnt"
+    return None
+
+
 def main():
     qs = parse_qs(os.environ.get("QUERY_STRING", ""), keep_blank_values=True)
     path = (qs.get("p") or ["/"])[0] or "/"
@@ -102,6 +126,8 @@ def main():
             headers[name] = os.environ[key]
 
     method = os.environ.get("REQUEST_METHOD", "GET").upper()
+    if method not in ("GET", "HEAD", "OPTIONS") and cross_site(os.environ):
+        return fail("403 Forbidden", "Anfrage von einer fremden Webseite abgelehnt")
     # Der Webserver von DSM reicht nur GET/POST zuverlässig an CGIs durch.
     # PATCH/PUT/DELETE kommen deshalb als POST mit X-HTTP-Method-Override.
     override = os.environ.get("HTTP_X_HTTP_METHOD_OVERRIDE", "").upper()

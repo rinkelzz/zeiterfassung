@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.38.0] – 2026-12-03
+
+### Neu
+- **Erreichbarkeit** unter *Verwaltung → System*: „Direkt im Netzwerk erreichbar (`http://NAS:8765`)“ lässt sich
+  abschalten. Dann geht es nur noch über das DSM-Fenster und den Reverse Proxy von DSM mit `https://` – Passwörter
+  (auch die von DSM-Konten) laufen nie unverschlüsselt durchs Heimnetz. Gilt nach dem Neustart des Pakets.
+  Neue Installationen sind nur noch über die NAS selbst erreichbar; bestehende bleiben wie bisher erreichbar,
+  Admins sehen dann einen gelben Hinweis.
+
+### Sicherheit
+- **Schutz vor Clickjacking:** Seiten und API-Antworten dürfen nur noch von der App selbst in einen Rahmen geladen
+  werden (`frame-ancestors 'self'`, `X-Frame-Options`). Das DSM-Fenster läuft über `app.cgi` und ist nicht betroffen.
+- **DSM-Fenster (`app.cgi`):** ändernde Anfragen von fremden Webseiten (`Sec-Fetch-Site`/`Origin`) werden abgelehnt –
+  zusätzlich zum CSRF-Schutz (SynoToken) von DSM.
+
 ## [0.37.0] – 2026-12-03
 
 ### Neu
@@ -556,6 +571,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.38.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.38.0
 [0.37.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.37.0
 [0.36.4]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.4
 [0.36.3]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.3

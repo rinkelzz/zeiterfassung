@@ -100,6 +100,7 @@ async function login() {
 async function start() {
   state.me = await api("me");
   state.settings = await api("settings");
+  if (isAdmin()) $("lanWarn").classList.toggle("hidden", !state.settings.lan_access);
   if (window.zeTheme) zeTheme(state.me.theme_effective || "classic");
   $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
   $("who").textContent = state.me.display_name + (isAdmin() ? " · Admin" : "") + (state.me.via_dsm ? " · über DSM" : "");
@@ -1647,6 +1648,7 @@ async function loadSettingsForm() {
   $("setBl").innerHTML = `<optgroup label="Deutschland">${bl.filter(([k]) => k !== "AT").map(blOpt).join("")}</optgroup>` +
     `<optgroup label="Österreich">${bl.filter(([k]) => k === "AT").map(blOpt).join("")}</optgroup>`;
   $("setBl").value = s.bundesland; $("setFree").value = s.company_free_days;
+  showLan(s);
   $("setHalfVac").checked = s.half_free_vacation !== false;
   $("setTheme").innerHTML = Object.entries(s.themes || {}).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   $("setTheme").value = s.theme_default || "classic";
@@ -1976,6 +1978,20 @@ $$(".dl").forEach(b => b.onclick = () => downloadReport(b));
 $$(".mailRep").forEach(b => b.onclick = () => mailReport(b));
 $("mailSave").onclick = saveMail;
 $("updCheck").onclick = checkUpdates;
+function showLan(s) {
+  $("lanAccess").checked = !!s.lan_access_configured;
+  $("lanWarn").classList.toggle("hidden", !s.lan_access);
+  $("lanErr").innerHTML = s.lan_access !== s.lan_access_configured
+    ? '<span class="ok">Gespeichert – gilt nach dem Neustart des Pakets (Paket-Zentrum → Zeiterfassung → Stoppen, dann Ausführen).</span>' : "";
+}
+$("lanAccess").onchange = async () => {
+  const lan = $("lanAccess").checked;
+  const msg = lan ? "Direkten Zugriff im Netzwerk (http://NAS:8765, unverschlüsselt) einschalten?"
+                  : "Direkten Zugriff im Netzwerk ausschalten?\n\nDanach geht es nur noch über das DSM-Fenster und den Reverse Proxy von DSM (https). Kiosk-Tablets, Kurzbefehle und NFC-Aufkleber mit http://NAS:8765 funktionieren dann nicht mehr.";
+  if (!confirm(msg)) { $("lanAccess").checked = !lan; return; }
+  try { showLan(await api("settings/lan", { method: "POST", body: { lan } })); }
+  catch (e) { $("lanErr").textContent = e.message; $("lanAccess").checked = !lan; }
+};
 $("bkSave").onclick = saveBackups;
 $("clAll").onclick = closeAll;
 $("kNew").onclick = newKiosk;

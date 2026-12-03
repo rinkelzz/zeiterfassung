@@ -83,6 +83,20 @@ async def csrf_guard(request: Request, call_next):
         return JSONResponse({"detail": reason}, status_code=403)
     return await call_next(request)
 
+@app.middleware("http")
+async def frame_guard(request: Request, call_next):
+    """Schutz vor Clickjacking: nur die App selbst darf sich in einen Rahmen laden. Das DSM-Fenster läuft über
+    app.cgi (gleicher Ursprung wie DSM) und ist davon nicht betroffen."""
+    response = await call_next(request)
+    csp = response.headers.get("content-security-policy")
+    if csp is None:
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+    elif "frame-ancestors" not in csp:
+        response.headers["Content-Security-Policy"] = csp + "; frame-ancestors 'self'"
+    if "x-frame-options" not in response.headers:
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return response
+
 
 @app.middleware("http")
 async def no_cache_for_api(request: Request, call_next):
