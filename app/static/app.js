@@ -1356,7 +1356,8 @@ async function restoreBackup(name) {
 
 // Updates (Paketquelle fürs Paket-Zentrum)
 function showUpdates(u) {
-  $("updSrc").textContent = u.source_url;
+  $("updSrc").textContent = u.feed_url;
+  $("updLocal").textContent = u.source_url;
   const when = u.checked_at ? new Date(u.checked_at * 1000).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "noch nicht";
   let txt = `Installiert: <b>${esc(u.installed)}</b>`;
   if (u.latest) txt += ` · neueste auf GitHub: <b>${esc(u.latest)}</b>`;

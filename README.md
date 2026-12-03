@@ -159,9 +159,10 @@ Neue Releases erscheinen im Paket-Zentrum zum Aktualisieren. Einmalig einrichten
    (das Paket ist nicht von Synology signiert).
 2. **Paket-Zentrum → Einstellungen → Paketquellen → Hinzufügen** – eine von beiden:
    - **Zentrale Paketquelle (empfohlen):** Name `rinkelzz`, Ort `https://paket.lapalutschi.de` – eine Quelle
-     für alle Synology-Apps von rinkelzz, auch zum Neuinstallieren. Die NAS braucht dafür Internet.
+     für alle Synology-Apps von rinkelzz: Im Paket-Zentrum erscheinen sie unter *Community* und lassen sich
+     dort auch neu installieren. Die NAS braucht dafür Internet.
    - **App als eigene Paketquelle:** Name `Zeiterfassung`, Ort `http://127.0.0.1:8765/spk` – funktioniert, solange
-     die App läuft (Updates holt sie selbst bei GitHub).
+     die App läuft (Updates holt sie selbst bei GitHub). Bitte nicht beide Quellen gleichzeitig eintragen.
 
 Ein DSM-Update auf Xpenology/Arc-Loader setzt die Paketquellen manchmal zurück – mit der zentralen Quelle muss dann
 nur ein Eintrag neu angelegt werden.

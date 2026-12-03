@@ -23,6 +23,8 @@ from . import __version__
 from .config import settings
 
 REPO = os.environ.get("ZE_UPDATE_REPO", "rinkelzz/zeiterfassung")
+# zentrale Paketquelle für alle Synology-Apps von rinkelzz (Releases landen per GitHub Actions dort)
+FEED_URL = "https://paket.lapalutschi.de"
 API_URL = "https://api.github.com/repos/{repo}/releases/latest"
 RAW_URL = "https://raw.githubusercontent.com/{repo}/main/synology/{name}"
 CHECK_EVERY = 30 * 60
@@ -160,6 +162,7 @@ def status() -> Dict:
         "checked_at": _state["checked_at"] or None,
         "error": _state["error"],
         "source_url": f"http://127.0.0.1:{settings.port}{settings.root_path}/spk",
+        "feed_url": FEED_URL,
     }
 
 

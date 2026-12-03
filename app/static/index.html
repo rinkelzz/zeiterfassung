@@ -512,11 +512,19 @@
       <ol class="small" style="margin-top:0;padding-left:20px">
         <li>Paket-Zentrum → <b>Einstellungen</b> → <b>Allgemein</b> → Vertrauensebene: <b>Beliebiger Herausgeber</b>.</li>
         <li>Paket-Zentrum → <b>Einstellungen</b> → <b>Paketquellen</b> → <b>Hinzufügen</b>:
-          Name <code>Zeiterfassung</code>, Ort <code id="updSrc">http://127.0.0.1:8765/spk</code>
-          <button class="mini" id="updCopy">Kopieren</button></li>
+          Name <code>rinkelzz</code>, Ort <code id="updSrc">https://paket.lapalutschi.de</code>
+          <button class="mini" id="updCopy">Kopieren</button><br>
+          <span class="muted">Eine Quelle für alle Synology-Apps von rinkelzz – im Paket-Zentrum unter <b>Community</b>
+          sind dann auch die anderen Apps zu sehen und mit einem Klick installierbar. Die NAS braucht dafür Internet.</span></li>
         <li>Neue Versionen erscheinen dann im Paket-Zentrum unter <b>Installiert</b> mit „Aktualisieren“
           (oder automatisch, wenn dort automatische Updates eingeschaltet sind). Daten und Einstellungen bleiben erhalten.</li>
       </ol>
+      <details class="small">
+        <summary>Ohne Internet: die App als eigene Paketquelle</summary>
+        Statt der zentralen Quelle geht auch Name <code>Zeiterfassung</code>, Ort <code id="updLocal">http://127.0.0.1:8765/spk</code>
+        – nur diese App, und nur solange sie läuft. Bitte nicht beide Quellen gleichzeitig eintragen, sonst erscheint
+        die Zeiterfassung doppelt. Setzt ein DSM-Update (z. B. auf Xpenology/Arc) die Paketquellen zurück, einfach neu eintragen.
+      </details>
       <div class="err" id="updErr"></div>
     </section>
     <section class="card asec" data-asec="system">
