@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.36.2] – 2026-12-03
+
+### Behoben
+- Das Feld für die Kiosk-PIN unter *Mein Zugang* war zu schmal: Bei 5- oder 6-stelligen PINs waren – vor allem in
+  Safari auf iPhone und iPad – nur 4 Punkte zu sehen. Das Feld hat jetzt Platz für alle 6 Stellen.
+
 ## [0.36.1] – 2026-12-02
 
 ### Geändert
@@ -524,6 +530,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.36.2]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.2
 [0.36.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.1
 [0.36.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.0
 [0.35.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.35.0
