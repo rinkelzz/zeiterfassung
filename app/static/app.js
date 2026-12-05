@@ -102,6 +102,11 @@ async function start() {
   state.settings = await api("settings");
   if (isAdmin()) $("lanWarn").classList.toggle("hidden", !state.settings.lan_access);
   if (window.zeTheme) zeTheme(state.me.theme_effective || "classic");
+  // „Problem melden“: GitHub-Issue mit App-, DSM- und Python-Version plus aktuellem Design
+  if (state.me.report_url && document.getElementById("bugLink")) {
+    const design = { classic: "Klassisch", dsm: "Synology DSM", dark: "Dunkel", warm: "Warm & groß" }[state.me.theme_effective] || "";
+    document.getElementById("bugLink").href = state.me.report_url + (design ? "&design=" + encodeURIComponent(design) : "");
+  }
   $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
   $("who").textContent = state.me.display_name + (isAdmin() ? " · Admin" : "") + (state.me.via_dsm ? " · über DSM" : "");
   $("logoutBtn").classList.toggle("hidden", !!state.me.via_dsm);

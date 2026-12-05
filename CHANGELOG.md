@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.39.0] – 2026-12-05
+
+### Neu
+- **🐞 Problem melden**: öffnet ein GitHub-Issue, in dem App-, DSM- und Python-Version sowie das Design schon
+  eingetragen sind. Neue Issue-Vorlagen „Fehler melden“ und „Idee oder Wunsch“ mit Hinweis, keine persönlichen
+  Daten einzutragen; Kunden werden aufs Support-Portal verwiesen.
+
+### Behoben
+- `opentelemetry-api` 1.46 (kommt mit neuem FastAPI) brach jede Anfrage – wird über `constraints.txt` ausgeschlossen.
+
 ## [0.38.0] – 2026-12-03
 
 ### Neu
@@ -571,6 +581,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.39.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.0
 [0.38.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.38.0
 [0.37.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.37.0
 [0.36.4]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.36.4

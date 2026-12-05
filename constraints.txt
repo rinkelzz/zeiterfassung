@@ -1,0 +1,6 @@
+# Obergrenzen für Unterabhängigkeiten – als Constraint, damit z. B. das cp38-Paket (älteres FastAPI ohne
+# opentelemetry) nichts zusätzlich bekommt. Umgebungsmarker helfen hier nicht: pip download wertet sie mit dem
+# Python des Build-Rechners aus, nicht mit der Zielversion.
+#
+# opentelemetry-api 1.46.0 (Dez 2026) bricht FastAPI 0.165 (fastapi/telemetry: get_logger() mit neuer Signatur)
+opentelemetry-api<1.46

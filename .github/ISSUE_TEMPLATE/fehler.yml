@@ -1,0 +1,43 @@
+name: 🐞 Fehler melden
+description: Etwas funktioniert nicht wie erwartet
+labels: ["fehler"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Melden! **Issues sind öffentlich** – bitte keine Passwörter, Kunden-, Mitarbeiter- oder Patientendaten eintragen.
+        Screenshots gern, aber persönliche Daten vorher schwärzen.
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert?
+      description: Was hast du gemacht, was hast du erwartet, was kam stattdessen?
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Wie kann man es nachstellen?
+      placeholder: |
+        1. …
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: App-Version
+      description: Wird beim Klick auf „Problem melden“ in der App automatisch eingetragen.
+    validations:
+      required: true
+  - type: input
+    id: dsm
+    attributes:
+      label: DSM-Version
+  - type: input
+    id: python
+    attributes:
+      label: Python-Version
+  - type: input
+    id: design
+    attributes:
+      label: Design
+      description: Klassisch, Synology DSM, Dunkel oder Warm & groß

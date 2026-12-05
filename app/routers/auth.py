@@ -10,6 +10,7 @@ import qrcode.image.svg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from .. import sysinfo
 from ..config import THEMES, settings
 from ..dsm_auth import (
     clear_failures,
@@ -147,7 +148,8 @@ def me(request: Request, user=Depends(current_user), conn: sqlite3.Connection = 
     return {**user_out(user), "via_dsm": bool(getattr(request.state, "via_dsm", False)),
             "manager_name": mgr[0] if mgr else None,
             "theme_effective": _theme(conn, user),
-            "insecure_http": insecure_http(request)}
+            "insecure_http": insecure_http(request),
+            "report_url": sysinfo.issue_url()}
 
 
 def _theme(conn, user) -> str:
