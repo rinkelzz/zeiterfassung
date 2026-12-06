@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.39.1] – 2026-12-06
+
+### Behoben
+- Fehlermeldungen beim Versand (z. B. Testmail, Berichte per Mail) kamen nur als „Fehler 502“ an: der Webserver von DSM ersetzt
+  5xx-Antworten durch eine eigene Seite. Solche Fehler kommen jetzt als 400 mit dem echten Grund
+  (z. B. „Anmeldung am Mailserver fehlgeschlagen“). Der irreführende Zusatz „(Einstellungen vorher speichern?)“
+  bei der Testmail ist entfallen.
+
 ## [0.39.0] – 2026-12-05
 
 ### Neu
@@ -581,6 +589,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.39.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.1
 [0.39.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.0
 [0.38.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.38.0
 [0.37.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.37.0

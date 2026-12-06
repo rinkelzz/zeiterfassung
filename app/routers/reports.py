@@ -241,7 +241,7 @@ def mail_report(data: MailReportIn, user=Depends(current_user), conn: sqlite3.Co
     except ValueError as e:
         raise HTTPException(400, str(e))
     except MailError as e:
-        raise HTTPException(502 if mail_ready(conn) else 400, str(e))
+        raise HTTPException(400, str(e))
     return {"ok": True, "to": to, "message": f"Bericht an {to} verschickt"}
 
 
@@ -342,7 +342,7 @@ def summary_mail(data: SummaryMailIn, admin=Depends(admin_user), conn: sqlite3.C
             summary._log(conn, data.period, lst["id"], False, lst["recipients"], str(e))
             errors.append(f"{lst['name']}: {e}")
     if errors and not sent:
-        raise HTTPException(502, " · ".join(errors))
+        raise HTTPException(400, " · ".join(errors))
     return {"ok": not errors, "sent": sent, "errors": errors}
 
 
@@ -454,7 +454,7 @@ def mail_test(data: MailTestIn, admin=Depends(admin_user), conn: sqlite3.Connect
                   "Hallo,\n\nder Mailversand der Zeiterfassung funktioniert.\n\n"
                   "Monats- und Jahresberichte kommen ab jetzt an die Adressen der Mitarbeiter.")
     except MailError as e:
-        raise HTTPException(502 if mail_ready(conn) else 400, str(e))
+        raise HTTPException(400, str(e))
     audit(conn, admin["id"], "mail_test", "", data.to)
     return {"ok": True, "message": f"Testmail an {data.to.strip()} verschickt"}
 

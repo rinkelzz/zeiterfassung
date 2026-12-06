@@ -1788,7 +1788,7 @@ async function testMail() {
   if (!to) { $("mailErr").textContent = "Bitte eine Adresse für die Testmail eintragen."; return; }
   $("mailTest").disabled = true; $("mailTest").textContent = "Sende …";
   try { const r = await api("settings/mail-test", { method: "POST", body: { to } }); okMsg($("mailErr"), r.message); }
-  catch (e) { $("mailErr").textContent = e.message + " (Einstellungen vorher speichern?)"; }
+  catch (e) { $("mailErr").textContent = e.message; }
   finally { $("mailTest").disabled = false; $("mailTest").textContent = "Testmail senden"; }
 }
 async function loadMailLog() {

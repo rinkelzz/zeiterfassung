@@ -183,14 +183,14 @@ def test_mail_test_and_report(admin, rita, smtp):
 
     # Admin ohne Adresse → verständlicher Fehler
     r = admin.post("/api/v1/reports/mail", json={"period": "2026-09"})
-    assert r.status_code == 502 and "keine E-Mail-Adresse" in r.json()["detail"]
+    assert r.status_code == 400 and "keine E-Mail-Adresse" in r.json()["detail"]
 
 
 def test_wrong_smtp_password(admin, smtp):
     admin.patch("/api/v1/settings", json={"smtp_password": "falsch"})
     try:
         r = admin.post("/api/v1/settings/mail-test", json={"to": "chef@example.de"})
-        assert r.status_code == 502 and "Anmeldung am Mailserver" in r.json()["detail"]
+        assert r.status_code == 400 and "Anmeldung am Mailserver" in r.json()["detail"]
     finally:
         admin.patch("/api/v1/settings", json={"smtp_password": "richtig"})
 

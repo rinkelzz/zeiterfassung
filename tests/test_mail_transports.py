@@ -119,7 +119,7 @@ def test_graph_with_secret(admin, monkeypatch):
     # Fehler von Microsoft wird verständlich gemeldet
     monkeypatch.setattr(mail_graph, "_http", FakeMS(send_status=403))
     r = admin.post("/api/v1/settings/mail-test", json={"to": "chef@contoso.de"})
-    assert r.status_code == 502 and "Mail.Send" in r.json()["detail"]
+    assert r.status_code == 400 and "Mail.Send" in r.json()["detail"]
 
 
 @needs_openssl
@@ -181,7 +181,7 @@ def test_external_command(admin, monkeypatch, tmp_path):
     # Programm mit Fehler
     monkeypatch.setattr(settings, "mail_command", f"{sys.executable} -c \"import sys; sys.stderr.write('kaputt'); sys.exit(3)\"")
     r = admin.post("/api/v1/settings/mail-test", json={"to": "a@b.de"})
-    assert r.status_code == 502 and "kaputt" in r.json()["detail"]
+    assert r.status_code == 400 and "kaputt" in r.json()["detail"]
 
 
 def test_external_socket(admin, monkeypatch):
@@ -213,7 +213,7 @@ def test_external_socket(admin, monkeypatch):
         msg = email.message_from_bytes(got["raw"], policy=email.policy.default)
         assert msg["To"] == "x@y.de"
         r = admin.post("/api/v1/settings/mail-test", json={"to": "x@y.de"})
-        assert r.status_code == 502 and "Postfach voll" in r.json()["detail"]
+        assert r.status_code == 400 and "Postfach voll" in r.json()["detail"]
     finally:
         srv.close()
         os.unlink(path)
