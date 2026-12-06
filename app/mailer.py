@@ -15,6 +15,7 @@ Fehlversuche werden höchstens 5-mal wiederholt, frühestens nach einer Stunde.
 """
 import re
 import smtplib
+import socket
 import sqlite3
 import ssl
 import threading
@@ -102,6 +103,37 @@ def mail_formats(conn: sqlite3.Connection) -> List[str]:
     return fm or ["pdf"]
 
 
+def _connect(host: str, port: int, timeout) -> socket.socket:
+    """Verbindung zum Mailserver – IPv4 zuerst (viele NAS haben kein IPv6 nach draußen). Klappt keine Adresse,
+    nennt der Fehler jede einzeln; sonst sähe man nur den letzten Versuch (oft „IPv6: Network is unreachable“)."""
+    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+    infos.sort(key=lambda i: 0 if i[0] == socket.AF_INET else 1)
+    errors = []
+    for fam, typ, proto, _, addr in infos:
+        sock = None
+        try:
+            sock = socket.socket(fam, typ, proto)
+            if isinstance(timeout, (int, float)):
+                sock.settimeout(timeout)
+            sock.connect(addr)
+            return sock
+        except OSError as e:
+            if sock is not None:
+                sock.close()
+            errors.append(f"{addr[0]} → {e.strerror or e}")
+    raise OSError(f"keine Verbindung zu {host}:{port} ({'; '.join(errors) or 'keine Adresse gefunden'})")
+
+
+class _SMTP(smtplib.SMTP):
+    def _get_socket(self, host, port, timeout):
+        return _connect(host, port, timeout)
+
+
+class _SMTP_SSL(smtplib.SMTP_SSL):
+    def _get_socket(self, host, port, timeout):
+        return self.context.wrap_socket(_connect(host, port, timeout), server_hostname=self._host)
+
+
 def send_mail(conn: sqlite3.Connection, to: str, subject: str, body: str,
               attachments: Optional[List[Tuple[str, bytes, str]]] = None) -> None:
     cfg = smtp_config(conn)
@@ -138,9 +170,9 @@ def send_mail(conn: sqlite3.Connection, to: str, subject: str, body: str,
     try:
         ctx = ssl.create_default_context()
         if cfg["security"] == "ssl":
-            server = smtplib.SMTP_SSL(cfg["host"], cfg["port"], timeout=30, context=ctx)
+            server = _SMTP_SSL(cfg["host"], cfg["port"], timeout=30, context=ctx)
         else:
-            server = smtplib.SMTP(cfg["host"], cfg["port"], timeout=30)
+            server = _SMTP(cfg["host"], cfg["port"], timeout=30)
         with server:
             server.ehlo()
             if cfg["security"] == "starttls":

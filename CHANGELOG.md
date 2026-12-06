@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.39.2] – 2026-12-06
+
+### Behoben
+- Mailversand verbindet jetzt zuerst über IPv4. Hat die NAS kein IPv6 nach draußen, kam bisher nur
+  „[Errno 101] Network is unreachable“ – der eigentliche Fehler beim IPv4-Versuch blieb unsichtbar.
+  Klappt keine Adresse, nennt die Meldung jetzt jeden Versuch einzeln (z. B. „45.156.84.213 → Connection refused;
+  2a0c:… → Network is unreachable“).
+
 ## [0.39.1] – 2026-12-06
 
 ### Behoben
@@ -589,6 +597,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.39.2]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.2
 [0.39.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.1
 [0.39.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.0
 [0.38.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.38.0
