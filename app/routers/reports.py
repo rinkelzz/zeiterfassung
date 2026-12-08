@@ -534,6 +534,7 @@ def _settings_out(conn) -> dict:
     return {
         "lan_access": netcfg.lan_access(),
         "lan_access_configured": netcfg.configured_lan(),
+        "lan_allow": get_setting(conn, "lan_allow") or "",
         "bundesland": get_setting(conn, "bundesland"),
         "company_free_days": get_setting(conn, "company_free_days"),
         "half_free_vacation": get_setting(conn, "half_free_vacation") != "0",
@@ -607,6 +608,33 @@ def get_settings(request: Request, user=Depends(current_user), conn: sqlite3.Con
 
 class LanIn(BaseModel):
     lan: bool
+
+
+class LanAllowIn(BaseModel):
+    allow: str = Field("", max_length=500, description="erlaubte Adressen/Netze, z. B. 192.168.1.20, 172.16.0.0/12")
+
+
+@router.post("/settings/lan-allow", tags=["Einstellungen"])
+def change_lan_allow(data: LanAllowIn, request: Request, admin=Depends(admin_user),
+                     conn: sqlite3.Connection = Depends(get_db)):
+    """Direktzugriff nur von bestimmten Adressen erlauben – z. B. dem eigenen Reverse Proxy (Nginx) auf einem
+    anderen Gerät. Die NAS selbst (DSM-Fenster, DSM-Reverse-Proxy) darf immer. Gilt sofort."""
+    try:
+        nets = netcfg.parse_allow(data.allow)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    peer = request.scope.get("ze_peer") or ""
+    if nets and not netcfg.peer_allowed(peer, nets):
+        raise HTTPException(400, f"Damit würdest du dich selbst aussperren – dein Gerät ({peer}) ist nicht dabei. "
+                                 "Ruf die Zeiterfassung über den Reverse Proxy oder das DSM-Fenster auf, oder nimm "
+                                 "deine Adresse mit auf.")
+    raw = ", ".join(str(n) if n.prefixlen != n.max_prefixlen else str(n.network_address) for n in nets)
+    old = get_setting(conn, "lan_allow") or ""
+    _set(conn, "lan_allow", raw)
+    netcfg.set_allowed(raw)
+    if raw != old:
+        audit(conn, admin["id"], "lan_allow_changed", "settings", f"{old or 'alle'} → {raw or 'alle'}")
+    return {"lan_allow": raw}
 
 
 @router.post("/settings/lan", tags=["Einstellungen"])

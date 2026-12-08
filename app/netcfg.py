@@ -4,9 +4,10 @@
 127.0.0.1 = nur über die NAS selbst (DSM-Fenster, Reverse Proxy von DSM mit https).
 Das Start-Skript liest die Datei – die Änderung gilt nach dem nächsten Neustart des Pakets.
 """
+import ipaddress
 import re
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from .config import settings
 
@@ -48,3 +49,49 @@ def write_host(host: str, path: Optional[Path] = None) -> Path:
     tmp.write_text(text, encoding="utf-8")
     tmp.replace(path)
     return path
+
+
+# --- erlaubte Adressen für den Direktzugriff (z. B. Nginx auf einem anderen Gerät) --------------------------
+# Leer = jedes Gerät im Netz darf. Sonst nur diese Adressen/Netze und die NAS selbst (DSM-Fenster, DSM-Proxy).
+_allowed: List = []
+
+
+def parse_allow(raw: str) -> List:
+    """'192.168.1.20, 172.16.0.0/12' → Netze. Wirft ValueError mit der ungültigen Angabe."""
+    nets = []
+    for part in (raw or "").replace(";", ",").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(part, strict=False))
+        except ValueError:
+            raise ValueError(f"„{part}“ ist keine IP-Adresse und kein Netz (z. B. 192.168.1.20 oder 192.168.1.0/24)")
+    return nets
+
+
+def set_allowed(raw: str) -> None:
+    global _allowed
+    try:
+        _allowed = parse_allow(raw)
+    except ValueError:
+        _allowed = []
+
+
+def restricted() -> bool:
+    return bool(_allowed)
+
+
+def peer_allowed(ip: str, nets: Optional[List] = None) -> bool:
+    nets = _allowed if nets is None else nets
+    if not nets:
+        return True
+    try:
+        addr = ipaddress.ip_address((ip or "").split("%")[0])
+    except ValueError:
+        return False
+    if addr.is_loopback:
+        return True
+    if getattr(addr, "ipv4_mapped", None):
+        addr = addr.ipv4_mapped
+    return any(addr in n for n in nets if n.version == addr.version)

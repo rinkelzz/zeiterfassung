@@ -3,11 +3,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from . import csrf
+from . import csrf, netcfg
 from .config import settings
 from .db import connect, init_db
 from .dsm import write_ui_config
@@ -23,6 +23,8 @@ async def lifespan(app: FastAPI):
     try:
         write_ui_config(conn)
         publish_proxy_files()
+        from .db import get_setting
+        netcfg.set_allowed(get_setting(conn, "lan_allow") or "")
         try:  # halbe Betriebsruhetage: halben Urlaub für kommende Tage buchen
             from .auto_absences import ensure_half_free_vacation
             ensure_half_free_vacation(conn)
@@ -74,6 +76,18 @@ app.add_middleware(_RememberPeer)  # zuletzt hinzugefügt = läuft zuerst
 
 for r in (auth.router, backup.router, breaks.router, branding.router, calendar_feed.router, clock.router, closings.router, entries.router, importer.router, kiosk.router, leave.router, reports.router, requests.router, stamp.router, updates.router, users.router):
     app.include_router(r)
+
+
+@app.middleware("http")
+async def lan_allowlist(request: Request, call_next):
+    """Direktzugriff nur von erlaubten Adressen (z. B. dem eigenen Reverse Proxy), wenn welche eingetragen sind.
+    Maßgeblich ist die echte TCP-Gegenstelle, nicht X-Forwarded-For."""
+    # läuft vor ProxyHeadersMiddleware → scope["client"] ist hier noch die echte Gegenstelle
+    peer = request.scope.get("ze_peer") or ((request.scope.get("client") or ("",))[0])
+    if netcfg.restricted() and not netcfg.peer_allowed(peer):
+        return PlainTextResponse("Kein Zugriff: Die Zeiterfassung ist nur über den eingerichteten Reverse Proxy erreichbar.",
+                                 status_code=403)
+    return await call_next(request)
 
 
 @app.middleware("http")

@@ -128,6 +128,7 @@ DEFAULT_SETTINGS = {
     "company_free_days": "",
     "half_free_vacation": "1",
     "close_last_day_hour": "",     # Monatsabschluss schon am letzten Tag ab dieser Stunde (leer = erst ab dem 1.)
+    "lan_allow": "",               # Direktzugriff nur von diesen Adressen/Netzen (z. B. Nginx auf anderem Gerät); leer = alle
     "lan_warn_dismissed": "0",     # Hinweis „direkt per http erreichbar“ ausgeblendet (Proxy auf anderem Gerät)   # halbe Betriebsruhetage („12-24 halb“): andere Hälfte automatisch als Urlaub buchen
     "regional_holidays": "default",
     "theme_default": "classic",

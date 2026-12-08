@@ -100,7 +100,7 @@ async function login() {
 async function start() {
   state.me = await api("me");
   state.settings = await api("settings");
-  if (isAdmin()) $("lanWarn").classList.toggle("hidden", !state.settings.lan_access || state.settings.lan_warn_dismissed);
+  if (isAdmin()) $("lanWarn").classList.toggle("hidden", !state.settings.lan_access || state.settings.lan_warn_dismissed || !!state.settings.lan_allow);
   if (window.zeTheme) zeTheme(state.me.theme_effective || "classic");
   // „Problem melden“: GitHub-Issue mit App-, DSM- und Python-Version plus aktuellem Design
   if (state.me.report_url && document.getElementById("bugLink")) {
@@ -2006,7 +2006,8 @@ $("mailSave").onclick = saveMail;
 $("updCheck").onclick = checkUpdates;
 function showLan(s) {
   $("lanAccess").checked = !!s.lan_access_configured;
-  $("lanWarn").classList.toggle("hidden", !s.lan_access || !!(state.settings && state.settings.lan_warn_dismissed));
+  $("lanWarn").classList.toggle("hidden", !s.lan_access || !!(state.settings && (state.settings.lan_warn_dismissed || state.settings.lan_allow)));
+  $("lanAllow").value = (state.settings && state.settings.lan_allow) || "";
   $("lanDismissed").checked = !!(state.settings && state.settings.lan_warn_dismissed);
   $("lanErr").innerHTML = s.lan_access !== s.lan_access_configured
     ? '<span class="ok">Gespeichert – gilt nach dem Neustart des Pakets (Paket-Zentrum → Zeiterfassung → Stoppen, dann Ausführen).</span>' : "";
@@ -2017,6 +2018,15 @@ async function setLanDismissed(on) {
   $("lanDismissed").checked = on;
 }
 $("lanDismiss").onclick = () => setLanDismissed(true).catch(e => alert(e.message));
+$("lanAllowSave").onclick = async () => {
+  $("lanErr").textContent = "";
+  try {
+    const r = await api("settings/lan-allow", { method: "POST", body: { allow: $("lanAllow").value.trim() } });
+    state.settings.lan_allow = r.lan_allow; $("lanAllow").value = r.lan_allow;
+    $("lanWarn").classList.toggle("hidden", !!r.lan_allow || state.settings.lan_warn_dismissed || !state.settings.lan_access);
+    okMsg($("lanErr"), r.lan_allow ? `Direktzugriff nur noch von ${r.lan_allow} und der NAS selbst.` : "Direktzugriff wieder von allen Geräten im Netz.");
+  } catch (e) { $("lanErr").textContent = e.message; }
+};
 $("lanDismissed").onchange = () => setLanDismissed($("lanDismissed").checked).catch(e => { $("lanErr").textContent = e.message; });
 $("lanAccess").onchange = async () => {
   const lan = $("lanAccess").checked;

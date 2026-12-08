@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.41.0] – 2026-12-08
+
+### Neu
+- **Direktzugriff nur vom eigenen Reverse Proxy** (*Verwaltung → System → Erreichbarkeit*): Läuft der Reverse Proxy
+  auf einem anderen Gerät oder in einem Docker-Container (z. B. Nginx), muss der Direktzugriff an bleiben. Jetzt lässt
+  er sich auf dessen Adresse beschränken, z. B. `192.168.1.20` oder `172.16.0.0/12`. Alle anderen Geräte im Netz
+  bekommen „Kein Zugriff“, die NAS selbst (DSM-Fenster, DSM-Reverse-Proxy) darf immer. Geprüft wird die echte
+  Gegenstelle, nicht ein mitgeschickter X-Forwarded-For-Header. Gilt sofort; wer sich damit selbst aussperren würde,
+  bekommt eine Warnung statt der Änderung. Mit eingetragener Adresse entfällt der http-Hinweis oben.
+
 ## [0.40.0] – 2026-12-08
 
 ### Neu
@@ -610,6 +620,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.41.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.41.0
 [0.40.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.40.0
 [0.39.2]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.2
 [0.39.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.1

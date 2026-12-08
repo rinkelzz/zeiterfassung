@@ -516,8 +516,14 @@
         Kurzbefehle oder NFC-Aufkleber) die Zeiterfassung direkt über <code>http://NAS:8765</code> aufrufen – die vorher auf
         die https-Adresse umstellen.</p>
       <p class="muted small">Läuft dein Reverse Proxy auf der NAS selbst, stell sein Ziel auf <code>http://localhost:8765</code> –
-        dann kann der Direktzugriff aus bleiben. Läuft er auf einem anderen Gerät, muss der Direktzugriff an bleiben; den
-        Hinweis oben kannst du dann ausblenden.</p>
+        dann kann der Direktzugriff aus bleiben. Läuft er auf einem anderen Gerät oder in einem Docker-Container (z. B. Nginx),
+        muss der Direktzugriff an bleiben – dann erlaube ihn nur für dessen Adresse:</p>
+      <div class="row">
+        <label>Direktzugriff nur von <input id="lanAllow" placeholder="z. B. 192.168.1.20 oder 172.16.0.0/12" style="width:300px"></label>
+        <label>&nbsp;<button id="lanAllowSave">Speichern</button></label>
+      </div>
+      <p class="muted small">Leer = jedes Gerät im Netz. Mehrere Adressen oder Netze durch Komma trennen, Kiosk-Tablets mit
+        direkter Adresse gehören mit dazu. Die NAS selbst (DSM-Fenster, Reverse Proxy von DSM) darf immer. Gilt sofort.</p>
       <label class="inline"><input type="checkbox" id="lanDismissed"> Hinweis „direkt per http:// erreichbar“ ausblenden</label>
       <div class="err" id="lanErr"></div>
     </section>
