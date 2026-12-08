@@ -6,7 +6,7 @@ from typing import Iterator
 from .config import settings
 from .timeutil import local_date_of, now_utc_str
 
-SCHEMA_VERSION = 23
+SCHEMA_VERSION = 24
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -126,7 +126,9 @@ DEFAULT_SETTINGS = {
     "bundesland": "NW",
     # Betriebsfreie Tage, jedes Jahr gleich: "12-24, 12-31"
     "company_free_days": "",
-    "half_free_vacation": "1",   # halbe Betriebsruhetage („12-24 halb“): andere Hälfte automatisch als Urlaub buchen
+    "half_free_vacation": "1",
+    "close_last_day_hour": "",     # Monatsabschluss schon am letzten Tag ab dieser Stunde (leer = erst ab dem 1.)
+    "lan_warn_dismissed": "0",     # Hinweis „direkt per http erreichbar“ ausgeblendet (Proxy auf anderem Gerät)   # halbe Betriebsruhetage („12-24 halb“): andere Hälfte automatisch als Urlaub buchen
     "regional_holidays": "default",
     "theme_default": "classic",
     "company_name": "",
@@ -423,6 +425,13 @@ def migrate(conn: sqlite3.Connection) -> None:
             " day TEXT NOT NULL, created_at TEXT NOT NULL,"
             " PRIMARY KEY (user_id, day))"
         )
+    if version < 24:
+        # Versandzeitpunkt je Verteiler: am 1. des Folgemonats (bisher) oder am letzten Tag des Monats, mit Uhrzeit
+        cols = _columns(conn, "summary_lists")
+        if cols and "send_when" not in cols:
+            conn.execute("ALTER TABLE summary_lists ADD COLUMN send_when TEXT NOT NULL DEFAULT 'first'")
+        if cols and "send_hour" not in cols:
+            conn.execute("ALTER TABLE summary_lists ADD COLUMN send_hour INTEGER NOT NULL DEFAULT 6")
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 

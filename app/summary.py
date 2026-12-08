@@ -413,7 +413,17 @@ def list_out(conn: sqlite3.Connection, r: sqlite3.Row) -> Dict:
         "id": r["id"], "name": r["name"], "recipients": r["recipients"],
         "all_users": bool(r["all_users"]), "branch_ids": _ids(r["branch_ids"]), "user_ids": _ids(r["user_ids"]),
         "with_reports": bool(r["with_reports"]), "auto": bool(r["auto"]),
+        "send_when": r["send_when"] if "send_when" in r.keys() else "first",
+        "send_hour": r["send_hour"] if "send_hour" in r.keys() else 6,
     }
+
+
+def due_at(period: str, lst: Dict) -> datetime:
+    """Zeitpunkt (Ortszeit), ab dem die Zusammenfassung eines Monats für diesen Verteiler fällig ist."""
+    from .closing import month_end
+    end = month_end(period)
+    day = end if lst.get("send_when") == "last" else end + timedelta(days=1)
+    return datetime(day.year, day.month, day.day, int(lst.get("send_hour") or 0))
 
 
 def lists(conn: sqlite3.Connection) -> List[Dict]:
@@ -501,30 +511,36 @@ def _log(conn, period: str, list_id: int, ok: bool, to: str, error: str = "",
 
 
 def run_due(conn: sqlite3.Connection, now: Optional[datetime] = None) -> List[Dict]:
-    """Am 1. des Monats ab 6 Uhr (bis zum 7. nachholen): Zusammenfassung des Vormonats – je Verteiler einmal."""
-    from .mailer import CATCH_UP_DAYS, MAX_ATTEMPTS, RETRY_AFTER, SEND_HOUR, mail_ready
+    """Je Verteiler einmal pro Monat: am 1. des Folgemonats oder schon am letzten Tag des Monats, jeweils ab der
+    eingestellten Stunde; verpasste Termine werden bis zu 7 Tage lang nachgeholt."""
+    from .mailer import CATCH_UP_DAYS, MAX_ATTEMPTS, RETRY_AFTER, mail_ready
     from .report_files import previous_month
     due = [x for x in lists(conn) if x["auto"] and split_addresses(x["recipients"])]
     if not due:
         return []
     now = now or now_utc()
-    local = to_local(now)
-    if local.day > CATCH_UP_DAYS or (local.day == 1 and local.hour < SEND_HOUR) or not mail_ready(conn):
+    local = to_local(now).replace(tzinfo=None)
+    if not mail_ready(conn):
         return []
-    period = previous_month(local.date())
+    this_month = local.strftime("%Y-%m")
+    candidates = (previous_month(local.date()), this_month)
     out = []
     for lst in due:
-        log = conn.execute("SELECT * FROM summary_mail_log WHERE period = ? AND list_id = ?",
-                           (period, lst["id"])).fetchone()
-        if log and (log["status"] == "sent" or log["attempts"] >= MAX_ATTEMPTS):
-            continue
-        if log and log["last_attempt"] and parse_utc(log["last_attempt"]) > now - RETRY_AFTER:
-            continue
-        try:
-            to = send_list(conn, period, lst)
-            _log(conn, period, lst["id"], True, ", ".join(to), when=now)
-            out.append({"period": period, "list": lst["name"], "ok": True})
-        except Exception as e:  # noqa: BLE001
-            _log(conn, period, lst["id"], False, lst["recipients"], str(e), when=now)
-            out.append({"period": period, "list": lst["name"], "ok": False, "error": str(e)})
+        for period in candidates:
+            start = due_at(period, lst)
+            if not (start <= local <= start + timedelta(days=CATCH_UP_DAYS)):
+                continue
+            log = conn.execute("SELECT * FROM summary_mail_log WHERE period = ? AND list_id = ?",
+                               (period, lst["id"])).fetchone()
+            if log and (log["status"] == "sent" or log["attempts"] >= MAX_ATTEMPTS):
+                continue
+            if log and log["last_attempt"] and parse_utc(log["last_attempt"]) > now - RETRY_AFTER:
+                continue
+            try:
+                to = send_list(conn, period, lst)
+                _log(conn, period, lst["id"], True, ", ".join(to), when=now)
+                out.append({"period": period, "list": lst["name"], "ok": True})
+            except Exception as e:  # noqa: BLE001
+                _log(conn, period, lst["id"], False, lst["recipients"], str(e), when=now)
+                out.append({"period": period, "list": lst["name"], "ok": False, "error": str(e)})
     return out

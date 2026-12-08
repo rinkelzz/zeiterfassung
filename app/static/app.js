@@ -100,7 +100,7 @@ async function login() {
 async function start() {
   state.me = await api("me");
   state.settings = await api("settings");
-  if (isAdmin()) $("lanWarn").classList.toggle("hidden", !state.settings.lan_access);
+  if (isAdmin()) $("lanWarn").classList.toggle("hidden", !state.settings.lan_access || state.settings.lan_warn_dismissed);
   if (window.zeTheme) zeTheme(state.me.theme_effective || "classic");
   // „Problem melden“: GitHub-Issue mit App-, DSM- und Python-Version plus aktuellem Design
   if (state.me.report_url && document.getElementById("bugLink")) {
@@ -304,8 +304,17 @@ function showClosing(cl) {
 // Monatsabschluss in der Verwaltung
 async function loadClosings() {
   const rows = await api("closings/overview");
+  const lh = state.settings.close_last_day_hour ?? "";
+  if (!$("clLastHour").options.length) {
+    $("clLastHour").innerHTML = '<option value="">nein – erst ab dem 1.</option>' +
+      Array.from({ length: 24 }, (_, h) => `<option value="${h}">ab ${p2(h)}:00 Uhr</option>`).join("");
+  }
+  $("clLastHour").value = String(lh);
   if (!$("clUntil").value) {
-    const d = new Date(); d.setDate(0);  // letzter Tag des Vormonats
+    const now = new Date(), tomorrow = new Date(now.getTime() + 864e5);
+    // am letzten Tag ab der eingestellten Uhrzeit: laufenden Monat vorschlagen, sonst den Vormonat
+    const lastDay = tomorrow.getDate() === 1 && lh !== "" && now.getHours() >= Number(lh);
+    const d = lastDay ? now : new Date(now.getFullYear(), now.getMonth(), 0);
     $("clUntil").value = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
   }
   $("clTable").innerHTML = `<thead><tr><th>Mitarbeiter</th><th>abgeschlossen bis</th><th>am</th><th>nächster offener Monat</th></tr></thead><tbody>` +
@@ -393,7 +402,12 @@ function slBox(l) {
       <label class="inline"><input type="radio" name="slAll${id}" class="slAll" value="1" ${sel ? "" : "checked"}> alle Mitarbeiter</label>
       <label class="inline"><input type="radio" name="slAll${id}" class="slAll" value="0" ${sel ? "checked" : ""}> Auswahl</label>
       <label class="inline"><input type="checkbox" class="slRep" ${l.with_reports !== false ? "checked" : ""}> Arbeitszeitnachweise mitschicken</label>
-      <label class="inline"><input type="checkbox" class="slAuto" ${l.auto ? "checked" : ""}> automatisch am 1.</label>
+      <label class="inline"><input type="checkbox" class="slAuto" ${l.auto ? "checked" : ""}> automatisch verschicken</label>
+      <label>wann <select class="slWhen">
+        <option value="first" ${l.send_when !== "last" ? "selected" : ""}>am 1. des Folgemonats</option>
+        <option value="last" ${l.send_when === "last" ? "selected" : ""}>am letzten Tag des Monats</option></select></label>
+      <label>ab <select class="slHour">${Array.from({ length: 24 }, (_, h) =>
+        `<option value="${h}" ${(l.send_hour ?? 6) === h ? "selected" : ""}>${p2(h)}:00</option>`).join("")}</select> Uhr</label>
     </div>
     <div class="slSel ${sel ? "" : "hidden"}">
       ${branches.length ? `<div class="row"><span class="muted small">Filialen:</span>${branches.map(b => `<label class="inline"><input type="checkbox" class="slB" value="${b.id}" ${(l.branch_ids || []).includes(b.id) ? "checked" : ""}> ${esc(b.name)}</label>`).join("")}</div>` : ""}
@@ -425,7 +439,8 @@ async function slAction(btn, box) {
         all_users: box.querySelector(".slAll:checked").value === "1",
         branch_ids: $$(".slB", box).filter(c => c.checked).map(c => Number(c.value)),
         user_ids: $$(".slU", box).filter(c => c.checked).map(c => Number(c.value)),
-        with_reports: box.querySelector(".slRep").checked, auto: box.querySelector(".slAuto").checked };
+        with_reports: box.querySelector(".slRep").checked, auto: box.querySelector(".slAuto").checked,
+        send_when: box.querySelector(".slWhen").value, send_hour: Number(box.querySelector(".slHour").value) };
       await api(id === "neu" ? "summary-lists" : "summary-lists/" + id, { method: id === "neu" ? "POST" : "PUT", body });
       okMsg($("slErr"), "Verteiler gespeichert.");
     }
@@ -445,6 +460,12 @@ $("sumXlsx").onclick = () => sumDownload("xlsx");
 $("sumReports").onclick = () => sumDownload("reports");
 $("sumSend").onclick = sumSend;
 $("sumToMail").onclick = (ev) => { ev.preventDefault(); const b = document.querySelector('.atabs button[data-asec="mail"], button[data-asec="mail"]'); if (b) b.click(); };
+
+$("clLastHour").onchange = async () => {
+  try { state.settings = await api("settings", { method: "PATCH", body: { close_last_day_hour: $("clLastHour").value } });
+        okMsg($("clErr"), $("clLastHour").value === "" ? "Abschluss wieder erst ab dem 1." : `Laufender Monat lässt sich am letzten Tag ab ${p2(Number($("clLastHour").value))}:00 Uhr abschließen.`); }
+  catch (e) { $("clErr").textContent = e.message; }
+};
 
 async function closeAll() {
   const until = $("clUntil").value;
@@ -1985,10 +2006,18 @@ $("mailSave").onclick = saveMail;
 $("updCheck").onclick = checkUpdates;
 function showLan(s) {
   $("lanAccess").checked = !!s.lan_access_configured;
-  $("lanWarn").classList.toggle("hidden", !s.lan_access);
+  $("lanWarn").classList.toggle("hidden", !s.lan_access || !!(state.settings && state.settings.lan_warn_dismissed));
+  $("lanDismissed").checked = !!(state.settings && state.settings.lan_warn_dismissed);
   $("lanErr").innerHTML = s.lan_access !== s.lan_access_configured
     ? '<span class="ok">Gespeichert – gilt nach dem Neustart des Pakets (Paket-Zentrum → Zeiterfassung → Stoppen, dann Ausführen).</span>' : "";
 }
+async function setLanDismissed(on) {
+  state.settings = await api("settings", { method: "PATCH", body: { lan_warn_dismissed: on } });
+  $("lanWarn").classList.toggle("hidden", on || !state.settings.lan_access);
+  $("lanDismissed").checked = on;
+}
+$("lanDismiss").onclick = () => setLanDismissed(true).catch(e => alert(e.message));
+$("lanDismissed").onchange = () => setLanDismissed($("lanDismissed").checked).catch(e => { $("lanErr").textContent = e.message; });
 $("lanAccess").onchange = async () => {
   const lan = $("lanAccess").checked;
   const msg = lan ? "Direkten Zugriff im Netzwerk (http://NAS:8765, unverschlüsselt) einschalten?"

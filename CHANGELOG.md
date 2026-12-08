@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.40.0] – 2026-12-08
+
+### Neu
+- **Versandzeit je Verteiler** (*Verwaltung → Mail → Monatszusammenfassung*): „am 1. des Folgemonats“ (wie bisher)
+  oder „am letzten Tag des Monats“, jeweils mit Uhrzeit – z. B. fürs Lohnsteuerbüro am letzten Tag um 20 Uhr.
+  Verpasste Termine (NAS aus) werden bis zu 7 Tage lang nachgeholt, jeder Monat geht je Verteiler nur einmal raus.
+- **Monatsabschluss am letzten Tag** – unter *Verwaltung → Abschluss* einstellbar, ab welcher Uhrzeit der laufende
+  Monat schon am letzten Tag abgeschlossen werden kann (sonst wie bisher ab dem 1.). Ist jemand noch eingestempelt,
+  wird sein Monat nicht abgeschlossen und die App sagt, bei wem.
+- Der Hinweis „direkt per http:// erreichbar“ lässt sich ausblenden – für den Fall, dass ein eigener Reverse Proxy
+  mit https auf einem anderen Gerät läuft und der Direktzugriff deshalb an bleiben muss. Unter *System →
+  Erreichbarkeit* steht jetzt auch, wie man den Reverse Proxy der NAS auf `localhost:8765` umstellt.
+
 ## [0.39.2] – 2026-12-06
 
 ### Behoben
@@ -597,6 +610,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.40.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.40.0
 [0.39.2]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.2
 [0.39.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.1
 [0.39.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.0

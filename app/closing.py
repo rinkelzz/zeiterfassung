@@ -15,7 +15,7 @@ from typing import Dict, Iterable, Optional
 
 from fastapi import HTTPException
 
-from .db import audit
+from .db import audit, get_setting
 from .timeutil import now_utc_str, parse_utc, to_local, today_local
 
 MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
@@ -25,6 +25,18 @@ MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August"
 def month_end(month: str) -> date:
     y, m = int(month[:4]), int(month[5:7])
     return date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)
+
+
+def closable(conn: sqlite3.Connection, month: str) -> bool:
+    """Vergangene Monate immer; der laufende Monat am letzten Tag ab der eingestellten Stunde."""
+    from .db import get_setting
+    from .timeutil import now_utc, to_local
+    end = month_end(month)
+    today = today_local()
+    if end < today:
+        return True
+    hour = get_setting(conn, "close_last_day_hour") or ""
+    return end == today and hour != "" and to_local(now_utc()).hour >= int(hour)
 
 
 def month_label(month: str) -> str:
@@ -92,8 +104,10 @@ def close_month(conn: sqlite3.Connection, user: sqlite3.Row, month: str, actor_i
             raise HTTPException(409, f"{month_label(month)} ist schon abgeschlossen")
         raise HTTPException(409, f"Bitte zuerst {month_label(expected)} abschließen – Monate werden der Reihe nach abgeschlossen")
     end = month_end(month)
-    if end >= today_local():
-        raise HTTPException(400, "Nur vergangene Monate können abgeschlossen werden")
+    if not closable(conn, month):
+        hour = get_setting(conn, "close_last_day_hour") or ""
+        raise HTTPException(400, "Nur vergangene Monate können abgeschlossen werden" + (
+            f" – der laufende Monat am letzten Tag ab {int(hour)} Uhr" if hour else ""))
     start_utc_limit = to_utc_end(end)
     running = conn.execute("SELECT 1 FROM entries WHERE user_id = ? AND end_utc IS NULL AND start_utc < ?",
                            (user["id"], start_utc_limit)).fetchone()

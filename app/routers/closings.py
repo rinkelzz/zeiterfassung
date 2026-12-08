@@ -51,7 +51,7 @@ def month_status(
         if row and row["closed_by"]:
             by = conn.execute("SELECT display_name FROM users WHERE id = ?", (row["closed_by"],)).fetchone()
             out["closed"]["closed_by_name"] = by["display_name"] if by else None
-        out["can_close"] = out["next_month"] == month and closing.month_end(month) < today_local()
+        out["can_close"] = out["next_month"] == month and closing.closable(conn, month)
         out["can_reopen"] = bool(row) and out["last_closed"]["month"] == month
     return out
 

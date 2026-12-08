@@ -356,6 +356,9 @@ class SummaryListIn(BaseModel):
     user_ids: List[int] = Field(default_factory=list)
     with_reports: bool = True
     auto: bool = False
+    send_when: str = Field("first", pattern="^(first|last)$", description="first = am 1. des Folgemonats, "
+                                                                          "last = am letzten Tag des Monats")
+    send_hour: int = Field(6, ge=0, le=23, description="ab dieser Stunde (Ortszeit)")
 
 
 def _check_list(conn, data: SummaryListIn) -> Dict:
@@ -379,7 +382,8 @@ def _check_list(conn, data: SummaryListIn) -> Dict:
     return {"name": data.name.strip(), "recipients": ", ".join(addrs), "all_users": 1 if data.all_users else 0,
             "branch_ids": "" if data.all_users else ",".join(map(str, b)),
             "user_ids": "" if data.all_users else ",".join(map(str, u)),
-            "with_reports": 1 if data.with_reports else 0, "auto": 1 if data.auto else 0}
+            "with_reports": 1 if data.with_reports else 0, "auto": 1 if data.auto else 0,
+            "send_when": data.send_when, "send_hour": data.send_hour}
 
 
 @router.get("/summary-lists", tags=["Einstellungen"])
@@ -394,8 +398,9 @@ def summary_list_create(data: SummaryListIn, admin=Depends(admin_user), conn: sq
     from .. import summary
     v = _check_list(conn, data)
     cur = conn.execute(
-        "INSERT INTO summary_lists(name, recipients, all_users, branch_ids, user_ids, with_reports, auto, created_at) "
-        "VALUES (:name, :recipients, :all_users, :branch_ids, :user_ids, :with_reports, :auto, :now)",
+        "INSERT INTO summary_lists(name, recipients, all_users, branch_ids, user_ids, with_reports, auto, send_when, "
+        "send_hour, created_at) VALUES (:name, :recipients, :all_users, :branch_ids, :user_ids, :with_reports, :auto, "
+        ":send_when, :send_hour, :now)",
         {**v, "now": now_utc_str()})
     audit(conn, admin["id"], "summary_list_create", None, f"{v['name']} → {v['recipients']}")
     lst = summary.get_list(conn, cur.lastrowid)
@@ -410,8 +415,8 @@ def summary_list_update(list_id: int, data: SummaryListIn, admin=Depends(admin_u
         raise HTTPException(404, "Verteiler nicht gefunden")
     v = _check_list(conn, data)
     conn.execute("UPDATE summary_lists SET name = :name, recipients = :recipients, all_users = :all_users, "
-                 "branch_ids = :branch_ids, user_ids = :user_ids, with_reports = :with_reports, auto = :auto "
-                 "WHERE id = :id", {**v, "id": list_id})
+                 "branch_ids = :branch_ids, user_ids = :user_ids, with_reports = :with_reports, auto = :auto, "
+                 "send_when = :send_when, send_hour = :send_hour WHERE id = :id", {**v, "id": list_id})
     audit(conn, admin["id"], "summary_list_update", None, f"{v['name']} → {v['recipients']}")
     lst = summary.get_list(conn, list_id)
     return {**lst, "scope": summary.scope_text(conn, lst)}
@@ -465,6 +470,9 @@ class SettingsIn(BaseModel):
     bundesland: Optional[str] = None
     company_free_days: Optional[str] = Field(None, max_length=300, description="z. B. 12-24, 12-31 – halbe Tage: 12-24 halb")
     half_free_vacation: Optional[bool] = Field(None, description="halbe Betriebsruhetage: andere Hälfte automatisch als Urlaub")
+    close_last_day_hour: Optional[str] = Field(None, pattern=r"^(|[0-9]|1[0-9]|2[0-3])$",
+                                               description="Monatsabschluss schon am letzten Tag ab dieser Stunde; leer = ab dem 1.")
+    lan_warn_dismissed: Optional[bool] = Field(None, description="Hinweis „direkt per http erreichbar“ ausblenden")
     theme_default: Optional[str] = Field(None, description="Standard-Design für alle (classic, dsm, dark, warm)")
     company_workdays: Optional[List[int]] = Field(None, description="Arbeitstage der Firma (1 = Mo … 7 = So), im Abwesenheitskalender weiß")
     regional_holidays: Optional[List[str]] = Field(
@@ -529,6 +537,8 @@ def _settings_out(conn) -> dict:
         "bundesland": get_setting(conn, "bundesland"),
         "company_free_days": get_setting(conn, "company_free_days"),
         "half_free_vacation": get_setting(conn, "half_free_vacation") != "0",
+        "close_last_day_hour": get_setting(conn, "close_last_day_hour") or "",
+        "lan_warn_dismissed": get_setting(conn, "lan_warn_dismissed") == "1",
         "regional_options": regional_options(get_setting(conn, "bundesland")),
         "regional_by_land": regional_all(),
         "theme_default": get_setting(conn, "theme_default") or "classic",
@@ -650,6 +660,10 @@ def update_settings(data: SettingsIn, admin=Depends(admin_user), conn: sqlite3.C
                                                   + [f"{m:02d}-{d:02d} halb" for m, d in half]))
     if data.half_free_vacation is not None:
         _set(conn, "half_free_vacation", "1" if data.half_free_vacation else "0")
+    if data.close_last_day_hour is not None:
+        _set(conn, "close_last_day_hour", data.close_last_day_hour)
+    if data.lan_warn_dismissed is not None:
+        _set(conn, "lan_warn_dismissed", "1" if data.lan_warn_dismissed else "0")
     if data.auto_break is not None and data.break_mode is None:
         _set(conn, "break_mode", "arbzg" if data.auto_break else "none")
     if data.break_mode is not None:
