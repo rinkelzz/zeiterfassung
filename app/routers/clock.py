@@ -20,11 +20,12 @@ from ..timeutil import fmt_duration, local_hhmm, local_iso, now_utc, now_utc_str
 
 router = APIRouter(prefix="/api/v1/clock", tags=["Stempeln"])
 
-SOURCES = ("web", "shortcut", "kiosk", "nfc", "link", "manual", "api")
+WATCH_GUARD_SECONDS = 60
+SOURCES = ("web", "shortcut", "watch", "kiosk", "nfc", "link", "manual", "api")
 
 
 class ClockIn(BaseModel):
-    source: str = Field("api", description="web, shortcut, kiosk, nfc, api")
+    source: str = Field("api", description="web, shortcut, watch, kiosk, nfc, api")
     note: Optional[str] = Field(None, max_length=200)
 
 
@@ -168,6 +169,16 @@ def clock_out(data: Optional[ClockIn] = Body(None), source: Optional[str] = SOUR
 def clock_toggle(data: Optional[ClockIn] = Body(None), source: Optional[str] = SOURCE_Q,
                  user=Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
     """Für NFC-Tag oder einen einzelnen Button: kommt, wenn draußen – geht, wenn drin."""
+    if _source(data, source) == "watch":
+        # Komplikation auf der Uhr versehentlich zweimal angetippt → nicht gleich wieder zurückschalten
+        # letzter echter Stempel (nicht: Korrektur durch den Admin)
+        row = conn.execute("SELECT MAX(ts) AS t FROM audit_log WHERE actor_id = ? AND action IN ('clock_in', 'clock_out')",
+                           (user["id"],)).fetchone()
+        last = parse_utc(row["t"]) if row and row["t"] else None
+        if last and now_utc() - last < timedelta(seconds=WATCH_GUARD_SECONDS):
+            inside = _open_entry(conn, user["id"])
+            return _status(conn, user, False, "Gerade erst gestempelt – nichts geändert. ("
+                           + ("Du bist eingestempelt." if inside else "Du bist ausgestempelt.") + ")")
     if _open_entry(conn, user["id"]):
         return do_clock_out(conn, user, data, source)
     return do_clock_in(conn, user, data, source)

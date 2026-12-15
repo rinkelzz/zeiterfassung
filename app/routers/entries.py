@@ -10,7 +10,8 @@ from ..closing import ensure_open, utc_day
 from ..db import audit, get_db
 from ..reports import ABSENCE_KINDS, holidays_between, target_fn
 from ..security import admin_user, current_user
-from ..timeutil import day_start_utc, daterange, local_iso, now_utc, now_utc_str, to_local, to_utc_str
+from ..timeutil import (day_start_utc, daterange, local_date_of, local_iso, now_utc, now_utc_str, parse_utc,
+                        to_local, to_utc_str)
 
 router = APIRouter(prefix="/api/v1", tags=["Buchungen & Abwesenheiten"])
 
@@ -73,14 +74,47 @@ def _check_entry(conn, user_id: int, start: str, end: Optional[str], exclude_id:
     limit = to_utc_str(now_utc() + timedelta(hours=2))
     if start > limit or (end is not None and end > limit):
         raise HTTPException(400, "Buchungen in der Zukunft sind nicht erlaubt")
-    far_future = "9999-12-31T00:00:00+00:00"
-    overlap = conn.execute(
-        "SELECT id FROM entries WHERE user_id = ? AND id != ? "
-        "AND start_utc < ? AND COALESCE(end_utc, ?) > ?",
-        (user_id, exclude_id or -1, end or far_future, far_future, start),
-    ).fetchone()
+    overlap = find_overlap(conn, user_id, start, end, [exclude_id] if exclude_id else [])
     if overlap:
-        raise HTTPException(409, f"Überschneidet sich mit Buchung {overlap['id']}")
+        raise HTTPException(409, overlap_detail(overlap))
+
+
+WEEKDAYS_SHORT = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+FAR_FUTURE = "9999-12-31T00:00:00+00:00"
+
+
+def find_overlap(conn, user_id: int, start: str, end: Optional[str], exclude_ids=()):
+    """Erste andere Buchung, die sich mit start–end (end None = läuft) überschneidet."""
+    ex = [i for i in exclude_ids if i] or [-1]
+    return conn.execute(
+        f"SELECT * FROM entries WHERE user_id = ? AND id NOT IN ({','.join('?' * len(ex))}) "
+        "AND start_utc < ? AND COALESCE(end_utc, ?) > ? ORDER BY start_utc",
+        (user_id, *ex, end or FAR_FUTURE, FAR_FUTURE, start),
+    ).fetchone()
+
+
+def entry_span_text(r) -> str:
+    """„Mo 14.12.2026 12:30–16:00 Uhr“ bzw. „… seit 12:30 Uhr (läuft noch)“, über Mitternacht mit Enddatum."""
+    s = to_local(parse_utc(r["start_utc"]))
+    head = f"{WEEKDAYS_SHORT[s.weekday()]} {s:%d.%m.%Y}"
+    if not r["end_utc"]:
+        return f"{head} ab {s:%H:%M} Uhr (läuft noch)"
+    e = to_local(parse_utc(r["end_utc"]))
+    end_txt = f"{e:%H:%M}" if e.date() == s.date() else f"{WEEKDAYS_SHORT[e.weekday()]} {e:%d.%m.} {e:%H:%M}"
+    return f"{head} {s:%H:%M}–{end_txt} Uhr"
+
+
+def overlap_detail(r) -> dict:
+    """409-Antwort mit lesbarem Text und den Daten der anderen Buchung (für „Zur Buchung“/„Zusammenführen“)."""
+    return {
+        "message": f"Überschneidet sich mit einer anderen Buchung: {entry_span_text(r)}",
+        "conflict": {
+            "id": r["id"],
+            "day": local_date_of(r["start_utc"]),
+            "start": local_iso(r["start_utc"]),
+            "end": local_iso(r["end_utc"]),
+        },
+    }
 
 
 @router.get("/entries")
@@ -147,6 +181,56 @@ def update_entry(entry_id: int, data: EntryUpdate, admin=Depends(admin_user), co
     audit(
         conn, admin["id"], "entry_updated", f"entry:{entry_id}",
         f"vorher {e['start_utc']} – {e['end_utc']}, nachher {start} – {end}",
+    )
+    return entry_out(conn.execute("SELECT * FROM entries WHERE id = ?", (entry_id,)).fetchone())
+
+
+class EntryMerge(BaseModel):
+    with_id: int = Field(description="Die andere, überlappende Buchung – sie wird gelöscht")
+    start: Optional[datetime] = Field(None, description="Gewünschter Beginn dieser Buchung (sonst der gespeicherte)")
+    end: Optional[datetime] = Field(None, description="Gewünschtes Ende dieser Buchung (sonst das gespeicherte)")
+
+
+@router.post("/entries/{entry_id}/merge")
+def merge_entries(entry_id: int, data: EntryMerge, admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_db)):
+    """Zwei überlappende Buchungen zu einer zusammenführen: frühester Beginn bis spätestes Ende."""
+    e = conn.execute("SELECT * FROM entries WHERE id = ?", (entry_id,)).fetchone()
+    o = conn.execute("SELECT * FROM entries WHERE id = ?", (data.with_id,)).fetchone()
+    if not e or not o:
+        raise HTTPException(404, "Buchung nicht gefunden")
+    if entry_id == data.with_id or e["user_id"] != o["user_id"]:
+        raise HTTPException(400, "Nur zwei verschiedene Buchungen derselben Person lassen sich zusammenführen")
+    my_start = to_utc_str(data.start) if data.start else e["start_utc"]
+    my_end = to_utc_str(data.end) if data.end else e["end_utc"]
+    if my_end is not None and my_end <= my_start:
+        raise HTTPException(400, "Ende muss nach dem Beginn liegen")
+    # nur wirklich überlappende (oder direkt anschließende) Buchungen – sonst würde eine Lücke mitgezählt
+    if not (o["start_utc"] <= (my_end or FAR_FUTURE) and my_start <= (o["end_utc"] or FAR_FUTURE)):
+        raise HTTPException(400, "Die beiden Buchungen überschneiden sich nicht")
+    start = min(my_start, o["start_utc"])
+    end = None if my_end is None or o["end_utc"] is None else max(my_end, o["end_utc"])
+    ensure_open(conn, e["user_id"], [utc_day(x) for x in (e["start_utc"], e["end_utc"], o["start_utc"], o["end_utc"], start, end)])
+    if end is not None and end <= start:
+        raise HTTPException(400, "Ende muss nach dem Beginn liegen")
+    limit = to_utc_str(now_utc() + timedelta(hours=2))
+    if start > limit or (end is not None and end > limit):
+        raise HTTPException(400, "Buchungen in der Zukunft sind nicht erlaubt")
+    third = find_overlap(conn, e["user_id"], start, end, [entry_id, data.with_id])
+    if third:
+        raise HTTPException(409, overlap_detail(third))
+    conn.execute("DELETE FROM entries WHERE id = ?", (data.with_id,))
+    try:
+        conn.execute(
+            "UPDATE entries SET start_utc = ?, end_utc = ?, note = ?, updated_at = ?, updated_by = ?, auto_closed = 0 "
+            "WHERE id = ?",
+            (start, end, e["note"] or o["note"], now_utc_str(), admin["id"], entry_id),
+        )
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "Nutzer hat bereits eine offene Buchung")
+    audit(
+        conn, admin["id"], "entry_merged", f"entry:{entry_id}",
+        f"mit entry:{data.with_id} zusammengeführt; vorher {e['start_utc']} – {e['end_utc']} und "
+        f"{o['start_utc']} – {o['end_utc']}, nachher {start} – {end}",
     )
     return entry_out(conn.execute("SELECT * FROM entries WHERE id = ?", (entry_id,)).fetchone())
 

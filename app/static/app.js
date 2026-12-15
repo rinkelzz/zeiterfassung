@@ -44,7 +44,10 @@ async function api(path, opts = {}) {
   const data = (res.headers.get("content-type") || "").includes("json") ? await res.json() : null;
   if (!res.ok) {
     const d = data && data.detail;
-    throw new Error(typeof d === "string" ? d : Array.isArray(d) ? d.map(x => x.msg).join(", ") : "Fehler " + res.status);
+    const err = new Error(typeof d === "string" ? d : Array.isArray(d) ? d.map(x => x.msg).join(", ")
+      : d && d.message ? d.message : "Fehler " + res.status);
+    if (d && d.conflict) err.conflict = d.conflict;  // Überschneidung: andere Buchung zum Anspringen/Zusammenführen
+    throw err;
   }
   return data;
 }
@@ -238,6 +241,8 @@ async function loadMonth() {
   // eigener Block unter den Kennzahlen (im Raster würde er die vier Kacheln zusammendrücken)
   $("mWarn").innerHTML = t.warnings ? `<span class="tag warn">${ic("alert")}${t.warnings} Hinweis${t.warnings === 1 ? "" : "e"} nach Arbeitszeitgesetz</span>
       <span class="muted small">über 10 Stunden am Tag oder weniger als 11 Stunden Ruhezeit – Details in der Tabelle</span>` : "";
+  if (t.overlaps) $("mWarn").innerHTML += `${t.warnings ? "<br>" : ""}<span class="tag warn">${ic("alert")}${t.overlaps} Tag${t.overlaps === 1 ? "" : "e"} mit überlappenden Buchungen</span>
+      <span class="muted small">diese Zeit zählt sonst doppelt – Tag antippen und korrigieren oder zusammenführen</span>`;
   const today = todayIso();
   const rows = rep.days.map(d => {
     const off = (!d.workday || d.before_start) && !d.worked_s;
@@ -261,11 +266,12 @@ async function loadMonth() {
       : "Weniger als 11 Stunden Ruhezeit seit dem letzten Arbeitstag (§ 5 Arbeitszeitgesetz)"}">${ic("alert")}${esc(w.text)}</span> `).join("");
     const pend = (state.openReqs[d.date] || []).length
       ? `<span class="tag pending" title="Korrekturantrag wartet auf Entscheidung">${ic("hourglass")}Antrag offen</span> ` : "";
+    const ovl = d.overlap ? '<span class="tag warn" title="Zwei Buchungen laufen gleichzeitig – die Zeit zählt doppelt. Tag antippen und korrigieren oder zusammenführen.">' + ic("alert") + 'Überschneidung</span> ' : "";
     const check = d.needs_check ? '<span class="tag warn" title="Ausstempeln vergessen – die Buchung wurde automatisch beendet. Bitte Gehen-Zeit prüfen und korrigieren.">' + ic("alert") + 'bitte prüfen</span> ' : "";
     const row = `<tr class="day ${off ? "weekend" : ""} ${d.date === today ? "today" : ""}" data-day="${d.date}">
       <td>${d.weekday} ${deShort(d.date)}</td><td class="stamps">${kommen}</td><td class="stamps">${gehen}</td>
       <td class="num">${d.worked_s ? d.worked : ""}</td><td class="num">${d.target_s ? d.target : ""}</td>
-      <td class="num">${diff}</td><td>${ue}</td><td>${pend}${check}${warn}${info}${brk}</td></tr>`;
+      <td class="num">${diff}</td><td>${ue}</td><td>${pend}${ovl}${check}${warn}${info}${brk}</td></tr>`;
     return row + (state.openDay === d.date ? (isAdmin() ? detailRow(d) : requestRow(d)) : "");
   }).join("");
   $("mTable").innerHTML = `<thead><tr><th>Tag</th><th>Kommen</th><th>Gehen</th><th class="num">Ist</th><th class="num">Soll</th><th class="num">Saldo</th><th></th><th></th></tr></thead>
@@ -484,23 +490,83 @@ async function closeAll() {
   } catch (e) { $("clErr").textContent = e.message; }
 }
 
+const SOURCE_LABEL = { web: "Web", shortcut: "Kurzbefehl", watch: "Apple Watch", kiosk: "Kiosk", nfc: "NFC", link: "Stempel-Link",
+  manual: "nachgetragen", api: "API", import: "Import", correction: "Korrektur" };
+
+// Buchungen, die sich mit einer anderen Buchung desselben Tages überschneiden
+function overlapIds(entries) {
+  const ids = new Set();
+  const t = (x, open) => x ? new Date(x).getTime() : open;
+  for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
+    const a = entries[i], b = entries[j];
+    if (t(a.start) < t(b.end, Infinity) && t(b.start) < t(a.end, Infinity)) { ids.add(a.id); ids.add(b.id); }
+  }
+  return ids;
+}
+
+// Fehlermeldung bei Überschneidung: Text + „Zur anderen Buchung“ (+ „Zusammenführen“ für Admins)
+function conflictHtml(err, entryId) {
+  const c = err.conflict;
+  const other = c.day !== state.openDay;
+  return `${esc(err.message)}
+    <div class="row" style="margin-top:6px">
+      ${other ? `<button class="mini" data-cf="goto" data-day="${esc(c.day)}">Zur anderen Buchung (${deDate(c.day)})</button>` : ""}
+      ${entryId && isAdmin() ? `<button class="mini primary" data-cf="merge" data-id="${entryId}" data-with="${c.id}"
+        title="Eine Buchung vom frühesten Beginn bis zum spätesten Ende – die andere wird gelöscht">Zu einer Buchung zusammenführen</button>` : ""}
+      ${!other && !entryId ? '<span class="muted small">Die andere Buchung steht oben in diesem Tag.</span>' : ""}
+    </div>`;
+}
+
+async function conflictAction(btn) {
+  const box = btn.closest(".detailbox");
+  const errEl = box.querySelector("[data-err]");
+  try {
+    if (btn.dataset.cf === "goto") {
+      const day = btn.dataset.day;
+      state.openDay = day;
+      if (day.slice(0, 7) !== state.month) state.month = day.slice(0, 7);
+      await loadMonth();
+      const tr = document.querySelector(`#mTable tr.day[data-day="${day}"]`);
+      if (tr) tr.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    const row = box.querySelector(`[data-entry="${btn.dataset.id}"]`);
+    const body = { with_id: Number(btn.dataset.with) };
+    if (row) {
+      body.start = row.querySelector(".es").value;
+      if (row.querySelector(".ee").value) body.end = row.querySelector(".ee").value;
+    }
+    if (!confirm("Beide Buchungen zu einer zusammenführen? Die andere Buchung wird dabei gelöscht (steht im Änderungsprotokoll).")) return;
+    await api(`entries/${btn.dataset.id}/merge`, { method: "POST", body });
+    await loadMonth();
+  } catch (e) {
+    if (e.conflict) errEl.innerHTML = conflictHtml(e, null); else errEl.textContent = e.message;
+  }
+}
+
 function detailRow(d) {
   const kinds = state.settings.absence_kinds;
   const entries = d.entry_ids.map(id => state.monthEntries[id]).filter(Boolean);
+  const ovl = overlapIds(entries);
   const ent = entries.map(e => `
-    <div class="row" data-entry="${e.id}">
+    <div class="row ${ovl.has(e.id) ? "ovl" : ""}" data-entry="${e.id}">
       <input type="datetime-local" class="es" value="${e.start.slice(0, 16)}">
       <span>–</span>
       <input type="datetime-local" class="ee" value="${e.end ? e.end.slice(0, 16) : ""}" ${e.end ? "" : 'placeholder="läuft"'}>
       <input class="en" placeholder="Notiz" value="${esc(e.note || "")}" style="width:180px">
       <button class="mini" data-act="save-entry">Speichern</button>
       <button class="mini danger" data-act="del-entry">Löschen</button>
-      <span class="muted small">${esc(e.source)}${e.travel_in_min || e.travel_out_min ? ` · Weg +${e.travel_in_min}/+${e.travel_out_min} min` : ""}${e.edited ? " · korrigiert" : ""}</span>
+      <span class="muted small">${esc(SOURCE_LABEL[e.source] || e.source)}${e.travel_in_min || e.travel_out_min ? ` · Weg +${e.travel_in_min}/+${e.travel_out_min} min` : ""}${e.edited ? " · korrigiert" : ""}</span>
+      ${ovl.has(e.id) ? `<span class="tag warn">${ic("alert")}überschneidet sich</span>` : ""}
     </div>`).join("") || '<span class="muted small">Keine Buchungen an diesem Tag.</span>';
+  const ovlHint = ovl.size === 2 && isAdmin()
+    ? `<div class="row"><span class="muted small">Zwei Buchungen laufen gleichzeitig – Zeiten korrigieren oder</span>
+        <button class="mini" data-cf="merge" data-id="${[...ovl][0]}" data-with="${[...ovl][1]}">zu einer zusammenführen</button></div>` : "";
   const kindOpts = Object.entries(kinds).map(([k, v]) => `<option value="${k}" ${d.absence_id && d.absence === k ? "selected" : ""}>${esc(v)}</option>`).join("");
   return `<tr class="detail"><td colspan="8"><div class="detailbox">
     <b>${d.weekday} ${deDate(d.date)}${d.holiday ? " · " + esc(d.holiday) : ""}</b>
     ${ent}
+    ${ovlHint}
     <div class="row">
       <span class="muted small">Nachtragen:</span>
       <input type="time" class="ns" value="08:00"> <span>–</span> <input type="time" class="ne" value="16:00">
@@ -593,6 +659,8 @@ async function onMonthClick(e) {
   }
   const brkBtn = e.target.closest("[data-brk]");
   if (brkBtn) return breakAction(brkBtn);
+  const cfBtn = e.target.closest("[data-cf]");
+  if (cfBtn) return conflictAction(cfBtn);
   const rqBtn = e.target.closest("[data-rq]");
   if (rqBtn) return requestAction(rqBtn);
   const actBtn = e.target.closest("[data-act]");
@@ -610,9 +678,10 @@ async function onMonthClick(e) {
 function requestRow(d) {
   const entries = d.entry_ids.map(id => state.monthEntries[id]).filter(Boolean);
   const pending = state.openReqs[d.date] || [];
+  const ovl = overlapIds(entries);
   const ent = entries.map(e => {
     const busy = state.openReqEntries.has(e.id);
-    return `<div class="row" data-entry="${e.id}">
+    return `<div class="row ${ovl.has(e.id) ? "ovl" : ""}" data-entry="${e.id}">
       <input type="datetime-local" class="es" value="${e.start.slice(0, 16)}">
       <span>–</span>
       <input type="datetime-local" class="ee" value="${e.end ? e.end.slice(0, 16) : ""}">
@@ -670,7 +739,7 @@ async function requestAction(btn) {
     }
     await loadMonth();
     refreshRequestCount();
-  } catch (e) { errEl.textContent = e.message; }
+  } catch (e) { if (e.conflict) errEl.innerHTML = conflictHtml(e, null); else errEl.textContent = e.message; }
 }
 
 const RQ_STATUS = { offen: "offen", genehmigt: "✓ genehmigt", abgelehnt: "✗ abgelehnt", zurueckgezogen: "zurückgezogen" };
@@ -1065,7 +1134,10 @@ async function detailAction(btn) {
       await api("absences/" + state.monthDays[day].absence_id, { method: "DELETE" });
     }
     await loadMonth();
-  } catch (e) { errEl.textContent = e.message; }
+  } catch (e) {
+    if (e.conflict) errEl.innerHTML = conflictHtml(e, btn.dataset.act === "save-entry" ? btn.closest("[data-entry]").dataset.entry : null);
+    else errEl.textContent = e.message;
+  }
 }
 
 // ---------- Jahr ----------

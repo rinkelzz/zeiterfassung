@@ -235,10 +235,17 @@ Verwaltung. Trotzdem das verlorene Gerät unter „Mein Zugang“ bzw. in der Ve
 | Kommen | `<server>/api/v1/clock/in` |
 | Gehen | `<server>/api/v1/clock/out` |
 | Umschalten (ein NFC-Aufkleber) | `<server>/api/v1/clock/toggle?source=nfc` |
+| Umschalten (Apple Watch) | `<server>/api/v1/clock/toggle?source=watch` |
 | Status (`GET`) | `<server>/api/v1/clock/status` |
 
 Die Antwort enthält `message` (z. B. „Eingestempelt um 07:02 Uhr“). Mit den Kurzbefehl-Aktionen
 „Wörterbuchwert abrufen“ (Schlüssel `message`) und „Mitteilung anzeigen“ erscheint sie als Mitteilung.
+
+**Apple Watch:** Ein Kurzbefehl „Stempeln“ mit der Umschalt-Adresse `…/clock/toggle?source=watch`, danach
+„Wörterbuchwert abrufen“ (`message`) und „Ergebnis anzeigen“. In den Details „Auf Apple Watch anzeigen“
+einschalten – dann liegt er als Komplikation auf dem Zifferblatt, in der Kurzbefehle-App der Uhr oder hört auf
+„Siri, Stempeln“. Zweimal angetippt innerhalb einer Minute schaltet nicht zurück. Die Uhr braucht eine Verbindung
+zur Zeiterfassung (iPhone in der Nähe, WLAN oder Mobilfunk). Schritt-für-Schritt auf der Einrichtungsseite.
 
 **NFC per Kurzbefehl (Alternative):** Kurzbefehle → Automation → NFC → Aufkleber scannen → „Sofort ausführen“. Mit einem Aufkleber
 die Umschalt-Adresse verwenden (dann **ohne** Standort-Automation), mit zwei Aufklebern Kommen und Gehen
@@ -457,7 +464,7 @@ Quellcode unter derselben Lizenz offenlegen.
 **Zeiterfassung** is a self-hosted clock-in/clock-out time tracker for small teams, packaged for
 Synology DSM 7 – one package for Intel/AMD and ARM (ARMv8, ARMv7) models. The user interface is German.
 
-- Clock in via web UI, iPhone Shortcuts (setup via QR code), geofence automation, NFC tags or a
+- Clock in via web UI, iPhone Shortcuts (setup via QR code, also as Apple Watch complication), geofence automation, NFC tags or a
   kiosk tablet (name + PIN, shows who is present and the employee's balances; branches for several locations;
   per tablet: large/small tiles or list, present first, confirmation time);
   optional travel-time allowance

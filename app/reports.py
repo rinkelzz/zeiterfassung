@@ -349,10 +349,14 @@ def compute_report(
 
     days = []
     tot = {"target": 0.0, "worked": 0.0, "break": 0.0, "gleitzeit": 0.0, "ueberstunden": 0.0, "vacation": 0.0,
-           "warnings": 0}
+           "warnings": 0, "overlaps": 0}
     for d in daterange(d_from, d_to):
         key = d.isoformat()
         intervals = sorted(per_day[d])
+        # zwei Buchungen gleichzeitig = Erfassungsfehler (die Zeit zählt sonst doppelt)
+        overlap = any(intervals[i + 1][0] < intervals[i][1] for i in range(len(intervals) - 1))
+        if overlap:
+            tot["overlaps"] += 1
         gross = sum((b - a).total_seconds() for a, b in intervals)
         gaps = sum(
             g
@@ -464,6 +468,7 @@ def compute_report(
                 ) if intervals else None,
                 "running": d in open_days,
                 "needs_check": d in check_days,
+                "overlap": overlap,
                 "warnings": warnings,
                 "segments": len(intervals),
                 "blocks": blocks,
@@ -516,6 +521,7 @@ def compute_report(
             "ueberstunden": fmt_duration(tot["ueberstunden"]),
             "vacation_days": tot["vacation"],
             "warnings": tot["warnings"],
+            "overlaps": tot["overlaps"],
             "absence_days": {
                 k: sum(
                     (0.5 if x["half_day"] else 1)

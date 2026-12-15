@@ -490,7 +490,7 @@ class SettingsIn(BaseModel):
     dsm_url: Optional[str] = Field(None, max_length=200)
     travel_in_minutes: Optional[int] = Field(None, ge=0, le=120, description="Wegezeit beim Kommen (früher stempeln)")
     travel_out_minutes: Optional[int] = Field(None, ge=0, le=120, description="Wegezeit beim Gehen (später stempeln)")
-    travel_sources: Optional[List[str]] = Field(None, description="Stempelwege mit Wegezeit: nfc, shortcut, web, kiosk, api")
+    travel_sources: Optional[List[str]] = Field(None, description="Stempelwege mit Wegezeit: nfc, shortcut, watch, web, kiosk, link, api")
     smtp_host: Optional[str] = Field(None, max_length=200)
     smtp_port: Optional[int] = Field(None, ge=1, le=65535)
     smtp_security: Optional[str] = Field(None, description="starttls, ssl oder none")
@@ -710,7 +710,7 @@ def update_settings(data: SettingsIn, admin=Depends(admin_user), conn: sqlite3.C
         if changes.get(key) is not None:
             _set(conn, key, str(changes[key]))
     if data.travel_sources is not None:
-        allowed = ("nfc", "shortcut", "web", "kiosk", "link", "api")
+        allowed = ("nfc", "shortcut", "watch", "web", "kiosk", "link", "api")
         bad = [x for x in data.travel_sources if x not in allowed]
         if bad:
             raise HTTPException(400, f"Unbekannter Stempelweg: {', '.join(bad)}")
@@ -803,6 +803,7 @@ AUDIT_ACTIONS = {
     "entry_created": ("buchungen", "Buchung angelegt"),
     "entry_updated": ("buchungen", "Buchung geändert"),
     "entry_deleted": ("buchungen", "Buchung gelöscht"),
+    "entry_merged": ("buchungen", "Buchungen zusammengeführt"),
     "entry_auto_closed": ("buchungen", "Buchung automatisch beendet"),
     "entry_reminder": ("buchungen", "Erinnerung: noch eingestempelt"),
     "absence_set": ("buchungen", "Abwesenheit eingetragen"),

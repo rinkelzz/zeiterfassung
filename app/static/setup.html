@@ -144,6 +144,26 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
         <b class="ui">Mitteilung anzeigen</b> anhängen. Zu kompliziert? Stempel-Link und NFC-Aufkleber (Schritt 2 und 3) reichen völlig.</p>
     </section>
 
+    <section class="card">
+      <h2>5. Apple Watch (optional)</h2>
+      <p class="small" style="margin-top:0">Ein Kurzbefehl „Stempeln“, der umschaltet: kommt, wenn du draußen bist – geht, wenn du drin bist.
+        Auf der Uhr liegt er dann als Komplikation auf dem Zifferblatt, in der Kurzbefehle-App oder hört auf Siri.</p>
+      <ol>
+        <li>Auf dem iPhone einen neuen Kurzbefehl anlegen wie in Schritt 4 (<b class="ui">Inhalte von URL abrufen</b>,
+          <b class="ui">Methode POST</b>, Header <b class="ui">Authorization</b> wie oben), aber mit dieser Adresse:
+          <div class="copy"><input id="cWatch" readonly><button data-copy="cWatch">Kopieren</button></div></li>
+        <li>Zwei Aktionen anhängen: <b class="ui">Wörterbuchwert abrufen</b> mit Schlüssel <b class="ui">message</b>,
+          danach <b class="ui">Ergebnis anzeigen</b> – so zeigt die Uhr „Eingestempelt um 07:02 Uhr“.</li>
+        <li>Kurzbefehl <b class="ui">Stempeln</b> nennen, keine Automation nötig. In den Details des Kurzbefehls
+          (Titel mit <b class="ui">⌄</b> → <b class="ui">Details</b> bzw. <b class="ui">ⓘ</b>) <b class="ui">Auf Apple Watch anzeigen</b> einschalten.</li>
+        <li>Auf der Uhr: Zifferblatt lange drücken → <b class="ui">Bearbeiten</b> → Komplikation → <b class="ui">Kurzbefehle</b> →
+          <b class="ui">Stempeln</b>. Oder einfach „Siri, Stempeln“ sagen.</li>
+      </ol>
+      <p class="muted small" style="margin-bottom:0">Die Uhr braucht dafür eine Verbindung zur Zeiterfassung – über das iPhone in der Nähe,
+        ein bekanntes WLAN oder Mobilfunk. Ist die Zeiterfassung nur im Firmennetz erreichbar, klappt das Stempeln auch nur dort.
+        Zweimal kurz hintereinander angetippt? Innerhalb einer Minute schaltet die Uhr nicht wieder zurück.</p>
+    </section>
+
     <section class="card warn">
       <h2>Wichtig</h2>
       <p class="small" style="margin:0">Dieser Link ist dein persönlicher Schlüssel – wer ihn hat, kann für dich stempeln.
@@ -191,6 +211,7 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
     $("sNfcToggle").value = base + "/stempeln?a=toggle&src=nfc";
     $("cVal").value = "Bearer " + token;
     $("cToggle").value = base + "/api/v1/clock/toggle?source=nfc";
+    $("cWatch").value = base + "/api/v1/clock/toggle?source=watch";
     $("cTrig").textContent = kind === "in" ? "Ankunft" : "Verlassen";
     $("cName").textContent = kind === "in" ? "Kommen" : "Gehen";
     $("otherName").textContent = kind === "in" ? "„Gehen“" : "„Kommen“";

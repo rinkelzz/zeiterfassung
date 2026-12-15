@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.42.0] – 2026-12-15
+
+### Neu
+- **Überschneidende Buchungen verständlich** (#11): Statt „Überschneidet sich mit Buchung 1327“ nennt die Meldung
+  jetzt Tag und Uhrzeit der anderen Buchung, z. B. „Di 08.12.2026 12:30–16:00 Uhr“. Darunter gibt es
+  „Zur anderen Buchung“ (wenn sie an einem anderen Tag liegt, etwa über Mitternacht) und für Admins
+  „Zu einer Buchung zusammenführen“ – vom frühesten Beginn bis zum spätesten Ende, die andere wird gelöscht
+  und das steht im Änderungsprotokoll.
+- Schon vorhandene Überschneidungen (z. B. aus einem Import) sind in der Monatsansicht markiert: oben ein Hinweis,
+  in der Zeile „Überschneidung“ und im geöffneten Tag sind beide Buchungen hervorgehoben – mit Knopf zum
+  Zusammenführen. Solche Zeit zählte bisher doppelt.
+- **Stempeln mit der Apple Watch** (#12): Die Einrichtungsseite erklärt einen Kurzbefehl „Stempeln“, der umschaltet
+  und auf der Uhr als Komplikation, in der Kurzbefehle-App oder per „Siri, Stempeln“ läuft. Zweimal angetippt
+  innerhalb einer Minute schaltet nicht wieder zurück. Neuer Stempelweg „Apple Watch“, auch für die Wegezeit wählbar.
+- In der Tagesansicht steht der Stempelweg jetzt auf Deutsch („Kurzbefehl“, „nachgetragen“, „Import“ …).
+
 ## [0.41.0] – 2026-12-08
 
 ### Neu
@@ -620,6 +636,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.42.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.42.0
 [0.41.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.41.0
 [0.40.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.40.0
 [0.39.2]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.39.2
