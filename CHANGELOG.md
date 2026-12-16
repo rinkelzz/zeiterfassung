@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.43.0] – 2026-12-16
+
+### Neu
+- **Apple Watch** (#12). Unter „Mein Zugang“ den persönlichen QR-Code mit dem iPhone öffnen und
+  zur Uhr springen. Der Verbindungstest ändert keine Buchung. Für die manuelle Einrichtung reichen
+  „Inhalte von URL abrufen“ und „Ergebnis anzeigen“. Die bisherige Umschalt-Adresse bleibt gültig.
+- Die Einrichtungsseite bietet den fertigen Kurzbefehl „Stempeln“ zum Download an.
+  Beim Import den Platzhalter durch den persönlichen Einrichtungsschlüssel ersetzen.
+- Das Paket zeigt seine Buildnummer auf der Einrichtungsseite. Testpakete erhalten pro Version
+  fortlaufende Nummern ab 0001, das öffentliche Release erhält 0100.
+
 ## [0.42.1] – 2026-12-16
 
 ### Behoben
@@ -646,6 +657,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.43.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.43.0
 [0.42.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.42.1
 [0.42.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.42.0
 [0.41.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.41.0

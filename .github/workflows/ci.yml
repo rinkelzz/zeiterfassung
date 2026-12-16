@@ -37,10 +37,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: ./synology/build_spk.sh
+      - name: Testpaket nummerieren und bauen
+        env:
+          TEST_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          BUILD_NO=$(python synology/test_build.py "$TEST_HEAD")
+          export BUILD_NO
+          ./synology/build_spk.sh
+          echo "Testpaket: $(basename dist/*.spk)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: zeiterfassung-spk
