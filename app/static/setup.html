@@ -49,6 +49,7 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
 #watch .copy { flex-wrap: wrap; }
 #watch .copy input { min-width: 90px; }
 #watchStatus { overflow-wrap: anywhere; }
+#watch .key-hint { border-left: 4px solid #f59e0b; padding: 8px 12px; margin: 8px 0; background: var(--code); }
 #watchStatus:empty { display: none; }
 </style>
 </head>
@@ -181,9 +182,12 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
             <button type="button" class="wide" id="watchCopy">Einrichtungsschlüssel kopieren</button></li>
           <li>Vorlage laden, in „Dateien“ → „Downloads“ öffnen und zu „Kurzbefehle“ hinzufügen.
             <a class="wide" href="static/Stempeln.shortcut?v={{v}}-{{build}}" download="Stempeln.shortcut">„Stempeln“ laden</a></li>
-          <li>Bei der Importfrage <b>„Hier den Schlüssel eintragen“</b> auf das Antwortfeld tippen,
-            <b>Alles auswählen</b> und <b>Einsetzen</b> wählen. Ersetze den gesamten Platzhalter „Schlüssel“
-            einschließlich des Leerzeichens. Schließe die Einrichtung ab.</li>
+          <li>Bei der Importfrage <b>„Hier den Schlüssel eintragen“</b> ins Antwortfeld tippen.
+            <div class="key-hint"><strong>Zuerst „Schlüssel“ samt Leerzeichen löschen.</strong>
+              Tippe auf „Alles auswählen“ und dann auf die Löschtaste. Das Feld muss komplett leer sein.</div>
+          </li>
+          <li>Ins leere Feld tippen, <b>Einsetzen</b> wählen und die Einrichtung abschließen.
+            Im Feld darf nur der kopierte Einrichtungsschlüssel stehen.</li>
         </ol>
         <details>
           <summary>Keine Frage erschienen?</summary>
@@ -208,10 +212,18 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
         </ol>
       </details>
       <details open>
-        <summary>Auf das Zifferblatt legen</summary>
-        <p class="small">In den Details von „Stempeln“ <b>Auf Apple Watch anzeigen</b> aktivieren.
-          Auf der Uhr das Zifferblatt gedrückt halten → Bearbeiten → Komplikationen → Kurzbefehle → Stempeln.
-          Alternativ in der Kurzbefehle-App der Uhr starten oder „Siri, Stempeln“ sagen.</p>
+        <summary>Direkt vom Zifferblatt stempeln</summary>
+        <ol class="small">
+          <li>Am iPhone in „Kurzbefehle“ bei „Stempeln“ auf <b>…</b> und dann auf <b>ⓘ</b> tippen.
+            <b>Auf Apple Watch zeigen</b> einschalten.</li>
+          <li>Auf der Uhr das Zifferblatt gedrückt halten und <b>Bearbeiten</b> wählen.</li>
+          <li>Nach links bis <b>Komplikationen</b> wischen und die gewünschte Position antippen.</li>
+          <li>Unter <b>Kurzbefehle</b> direkt <b>Stempeln</b> auswählen. Der allgemeine App-Eintrag öffnet nur die Übersicht.</li>
+          <li>Mit der <b>Digital Crown</b> speichern und zum Zifferblatt zurückkehren.</li>
+        </ol>
+        <p class="small">Jetzt kannst du „Stempeln“ direkt auf dem Zifferblatt antippen.
+          Falls „Komplikationen“ fehlt, wähle ein Zifferblatt mit anpassbaren Feldern.</p>
+        <p class="small muted">Alternativ kannst du die Kurzbefehle-App auf der Uhr öffnen oder „Siri, Stempeln“ sagen.</p>
       </details>
       <p class="small muted">Die Uhr muss den Server erreichen können. Teile weder den Schlüssel noch den eingerichteten Kurzbefehl. Bei Verlust den Zugang sperren lassen.</p>
       <div class="small muted">Zeiterfassung {{v}} · Build {{build}}</div>

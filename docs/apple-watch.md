@@ -4,31 +4,44 @@
 und tippe auf **Direkt zur Apple Watch**. Der Server muss auch von der Uhr erreichbar sein.
 Verwende HTTPS. Teile weder den QR-Code noch den persönlichen Schlüssel oder den eingerichteten Kurzbefehl.
 
-## Ohne Buchung prüfen
+## Kurzbefehl auf dem iPhone installieren
 
-1. **Verbindung testen** auf der Einrichtungsseite prüft den Zugang auf dem iPhone.
-2. Für einen Test direkt auf der Uhr lege in „Kurzbefehle“ den Kurzbefehl **Stempeln** mit zwei Aktionen an.
-   - **Inhalte von URL abrufen** mit der Adresse aus Abschnitt 5. Unter „Header“ den Namen
-     `Authorization` und den kopierten Wert einschließlich `Bearer` einsetzen. Die Methode zunächst auf **GET** lassen.
-   - **Ergebnis anzeigen** mit der Antwort der ersten Aktion.
-3. In den Details **Auf Apple Watch anzeigen** einschalten. Auf der Uhr „Stempeln“ in
-   „Kurzbefehle“ öffnen. Die Rückmeldung nennt den Status und bestätigt, dass nichts gebucht wurde.
-4. Zum Stempeln **GET** auf **POST** ändern. Im Zifferblatt über „Bearbeiten“ die Komplikation
-   „Kurzbefehle“ und „Stempeln“ auswählen. Die erste Ausführung kann eine Nachfrage zum Netzwerkzugriff auslösen.
+1. Tippe auf **Verbindung testen**. Dabei wird keine Zeit gebucht.
+2. Tippe auf **Einrichtungsschlüssel kopieren** und dann auf **„Stempeln“ laden**.
+3. Öffne die Datei unter **Dateien → Downloads** und füge den Kurzbefehl hinzu.
+4. Tippe bei **„Hier den Schlüssel eintragen“** ins Antwortfeld.
 
-## Import mit signierter Vorlage
+   > **Zuerst „Schlüssel“ samt Leerzeichen löschen.** Tippe auf **Alles auswählen** und dann auf die Löschtaste. Das Feld muss komplett leer sein.
 
-1. Auf dem iPhone den **Einrichtungsschlüssel kopieren** und **„Stempeln“ laden** antippen.
-2. In „Dateien“ unter „Downloads“ die Datei öffnen und den Kurzbefehl hinzufügen.
-3. Bei **„Hier den Schlüssel eintragen“** im Antwortfeld **Alles auswählen → Einsetzen** wählen.
-   Der kopierte Inhalt muss den Platzhalter „Schlüssel“ samt Leerzeichen vollständig ersetzen.
-   Falls keine Frage erscheint, in „Kurzbefehle“ bei „Stempeln“ auf **…** tippen und den gesamten
-   Inhalt der ersten gelben Aktion **Text** ersetzen.
-4. Über die Details „Auf Apple Watch zeigen“ prüfen. Eine vorhandene eigene Vorlage beim Test behalten.
+5. Tippe ins leere Feld und wähle **Einsetzen**. Nur der kopierte Einrichtungsschlüssel darf im Feld stehen.
+   Schließe die Einrichtung ab.
 
-Die Vorlage verwendet sofort POST. Mit einem Testkonto ausprobieren, der erste Aufruf bucht bereits.
-Der Schlüssel enthält Serveradresse und persönlichen Stempelzugang in lesbarer Form. Er gehört nur in
-die eigene Kurzbefehle-App. Bei Verlust den Zugang in der Zeiterfassung widerrufen.
+Falls die Importfrage fehlt, tippe in „Kurzbefehle“ bei „Stempeln“ auf **…**. Lösche den gesamten
+Inhalt der ersten gelben Aktion **Text** und füge dort den kopierten Einrichtungsschlüssel ein.
+
+**Der erste Start bucht sofort.** Der Schlüssel enthält die Serveradresse und deinen persönlichen Stempelzugang.
+Bei Verlust der Uhr oder des iPhones den Zugang sperren lassen.
+
+## Direkt vom Zifferblatt stempeln
+
+1. Tippe auf dem iPhone in „Kurzbefehle“ bei „Stempeln“ auf **… → ⓘ** und aktiviere **Auf Apple Watch zeigen**.
+2. Halte auf der Uhr das Zifferblatt gedrückt und tippe auf **Bearbeiten**.
+3. Wische nach links bis **Komplikationen** und tippe auf die gewünschte Position.
+4. Wähle unter **Kurzbefehle** direkt **Stempeln** aus. Der allgemeine App-Eintrag öffnet nur die Übersicht.
+5. Drücke die **Digital Crown** zum Speichern und kehre zum Zifferblatt zurück.
+
+Tippe zum Ein- oder Ausstempeln auf „Stempeln“. Falls „Komplikationen“ fehlt, wähle ein Zifferblatt mit anpassbaren Feldern.
+
+## Alternative für einen Verbindungstest direkt auf der Uhr
+
+Lege dafür einen separaten Kurzbefehl mit zwei Aktionen an. So bleibt die importierte Vorlage unverändert.
+
+1. **Inhalte von URL abrufen** mit der Adresse aus Abschnitt 5 der Einrichtungsseite. Unter „Header“
+   den Namen `Authorization` und den kopierten Wert einschließlich `Bearer` einsetzen. Die Methode auf **GET** lassen.
+2. **Inhalte anzeigen** (je nach iOS „Ergebnis anzeigen“) mit der Antwort der ersten Aktion.
+
+Aktiviere **Auf Apple Watch zeigen** und öffne diesen Testkurzbefehl auf der Uhr.
+Die Rückmeldung nennt den Status und bestätigt, dass nichts gebucht wurde.
 
 ## Test auf der Synology
 
