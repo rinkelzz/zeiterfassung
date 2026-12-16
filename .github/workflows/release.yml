@@ -47,6 +47,8 @@ jobs:
           pytest -q
 
       - name: SPK bauen
+        env:
+          BUILD_NO: "0100"  # oberhalb der Testpakete 0001–0099
         if: env.NUR_FEED != '1'
         run: |
           ./synology/build_spk.sh

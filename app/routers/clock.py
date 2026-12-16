@@ -11,6 +11,7 @@ from typing import Optional
 from datetime import timedelta
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from ..db import audit, get_db, get_setting
@@ -190,3 +191,17 @@ def clock_toggle(data: Optional[ClockIn] = Body(None), source: Optional[str] = S
     if _open_entry(conn, user["id"]):
         return do_clock_out(conn, user, data, source)
     return do_clock_in(conn, user, data, source)
+
+
+@router.post("/watch", response_class=PlainTextResponse)
+def watch_stamp(user=Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
+    """Antwort zum direkten Anzeigen auf der Uhr. Gleicher Schutz wie beim bisherigen Kurzbefehl."""
+    result = clock_toggle(data=None, source="watch", user=user, conn=conn)
+    return result["message"]
+
+
+@router.get("/watch", response_class=PlainTextResponse)
+def watch_test(user=Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
+    """Die identische Adresse mit GET prüft nur den persönlichen Zugang."""
+    status = clock_status(user=user, conn=conn)
+    return "Verbindung erfolgreich. " + status["message"] + ". Keine Buchung ausgelöst."

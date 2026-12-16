@@ -39,6 +39,17 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
 .tabs button { flex: 1; padding: 8px; font-size: 15px; }
 .tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .hidden { display: none !important; }
+#watch { scroll-margin-top: 16px; }
+#watch summary { cursor: pointer; font-weight: 600; }
+#watch .wide { display: block; width: 100%; margin: 10px 0; text-align: center; }
+#watch a.wide { background: var(--accent); color: var(--accent-ink); padding: 12px; border-radius: 12px; text-decoration: none; }
+#watch .guide { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+#watch svg { flex: 0 0 86px; }
+#watch details { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+#watch .copy { flex-wrap: wrap; }
+#watch .copy input { min-width: 90px; }
+#watchStatus { overflow-wrap: anywhere; }
+#watchStatus:empty { display: none; }
 </style>
 </head>
 <body>
@@ -55,7 +66,8 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
 
   <div id="content" class="hidden" style="display:grid;gap:14px">
     <section class="card">
-      <h2>1. Verbindung testen</h2>
+      <h2>1. Stempeluhr</h2>
+      <a href="#watch" style="color:var(--accent)">Direkt zur Apple Watch ↓</a>
       <div class="state" id="state">…</div>
       <div class="muted small" id="since"></div>
       <div class="btns">
@@ -144,24 +156,57 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
         <b class="ui">Mitteilung anzeigen</b> anhängen. Zu kompliziert? Stempel-Link und NFC-Aufkleber (Schritt 2 und 3) reichen völlig.</p>
     </section>
 
-    <section class="card">
-      <h2>5. Apple Watch (optional)</h2>
-      <p class="small" style="margin-top:0">Ein Kurzbefehl „Stempeln“, der umschaltet: kommt, wenn du draußen bist – geht, wenn du drin bist.
-        Auf der Uhr liegt er dann als Komplikation auf dem Zifferblatt, in der Kurzbefehle-App oder hört auf Siri.</p>
-      <ol>
-        <li>Auf dem iPhone einen neuen Kurzbefehl anlegen wie in Schritt 4 (<b class="ui">Inhalte von URL abrufen</b>,
-          <b class="ui">Methode POST</b>, Header <b class="ui">Authorization</b> wie oben), aber mit dieser Adresse:
-          <div class="copy"><input id="cWatch" readonly><button data-copy="cWatch">Kopieren</button></div></li>
-        <li>Zwei Aktionen anhängen: <b class="ui">Wörterbuchwert abrufen</b> mit Schlüssel <b class="ui">message</b>,
-          danach <b class="ui">Ergebnis anzeigen</b> – so zeigt die Uhr „Eingestempelt um 07:02 Uhr“.</li>
-        <li>Kurzbefehl <b class="ui">Stempeln</b> nennen, keine Automation nötig. In den Details des Kurzbefehls
-          (Titel mit <b class="ui">⌄</b> → <b class="ui">Details</b> bzw. <b class="ui">ⓘ</b>) <b class="ui">Auf Apple Watch anzeigen</b> einschalten.</li>
-        <li>Auf der Uhr: Zifferblatt lange drücken → <b class="ui">Bearbeiten</b> → Komplikation → <b class="ui">Kurzbefehle</b> →
-          <b class="ui">Stempeln</b>. Oder einfach „Siri, Stempeln“ sagen.</li>
-      </ol>
-      <p class="muted small" style="margin-bottom:0">Die Uhr braucht dafür eine Verbindung zur Zeiterfassung – über das iPhone in der Nähe,
-        ein bekanntes WLAN oder Mobilfunk. Ist die Zeiterfassung nur im Firmennetz erreichbar, klappt das Stempeln auch nur dort.
-        Zweimal kurz hintereinander angetippt? Innerhalb einer Minute schaltet die Uhr nicht wieder zurück.</p>
+    <section class="card" id="watch">
+      <h2>5. Apple Watch einrichten</h2>
+      <div class="guide">
+        <svg viewBox="0 0 100 132" width="86" aria-hidden="true">
+          <rect x="25" width="50" height="132" rx="12" fill="#64748b"/>
+          <rect x="90" y="46" width="7" height="19" rx="3" fill="#64748b"/>
+          <rect x="6" y="16" width="86" height="100" rx="22" fill="#101825" stroke="#94a3b8" stroke-width="4"/>
+          <g fill="#fff" text-anchor="middle" font-family="system-ui"><text x="49" y="49" font-size="21">07:32</text>
+          <circle cx="49" cy="72" r="15" fill="#0f766e"/><path d="M42 72l5 5 10-11" fill="none" stroke="white" stroke-width="3"/>
+          <text x="49" y="102" font-size="10">Stempeln</text></g>
+        </svg>
+        <div><b>Ein Kurzbefehl für Kommen und Gehen</b>
+          <div class="small muted">Ein Tipp wechselt den Status. Die Uhr zeigt die gebuchte Zeit an. Ein zweiter Tipp innerhalb einer Minute schaltet nicht zurück.</div>
+        </div>
+      </div>
+      <b>Zugang auf diesem Gerät prüfen</b>
+      <button id="watchTest" class="wide">Verbindung testen · ohne Buchung</button>
+      <p class="small" id="watchStatus" role="status" aria-live="polite"></p>
+      <div class="{{watch_auto}}" id="watchAuto">
+        <b>Auf dem iPhone installieren</b>
+        <ol>
+          <li>Persönlichen Schlüssel kopieren. Er enthält die Serveradresse und deinen Stempelzugang.
+            <button type="button" class="wide" id="watchCopy">Einrichtungsschlüssel kopieren</button></li>
+          <li>Vorlage in „Kurzbefehle“ öffnen und den Schlüssel bei der Einrichtung einfügen.
+            <a class="wide" href="static/Stempeln.shortcut" download="Stempeln.shortcut">„Stempeln“ laden</a>
+            <span class="small muted">Öffne die Datei bei Bedarf in „Dateien“ → „Downloads“.</span></li>
+        </ol>
+      </div>
+      <details {{watch_manual}} id="watchManual">
+        <summary>Kurzbefehl selbst anlegen</summary>
+        <ol class="small">
+          <li>Auf dem iPhone in „Kurzbefehle“ auf <b>+</b> tippen und den Kurzbefehl „Stempeln“ nennen.</li>
+          <li>Die Aktion <b>Inhalte von URL abrufen</b> hinzufügen. Als URL diese Adresse einsetzen:
+            <div class="copy"><input id="cWatch" aria-label="Adresse für die Uhr" readonly><button data-copy="cWatch">Kopieren</button></div>
+          </li>
+          <li>Unter „Header“ einen Eintrag mit dem Namen <b>Authorization</b> hinzufügen.
+            Diesen Wert einschließlich „Bearer“ einfügen:
+            <div class="copy"><input id="watchAuth" aria-label="Persönlicher Header" type="password" readonly autocomplete="off"><button data-copy="watchAuth">Kopieren</button></div>
+          </li>
+          <li>Als zweite Aktion <b>Ergebnis anzeigen</b> hinzufügen. Mit der Methode <b>GET</b> kannst du die Verbindung auch auf der Uhr ohne Buchung prüfen.</li>
+          <li>Zum Stempeln die Methode auf <b>POST</b> ändern. Ab dann löst jeder Aufruf außerhalb der Schutzzeit eine Buchung aus.</li>
+        </ol>
+      </details>
+      <details open>
+        <summary>Auf das Zifferblatt legen</summary>
+        <p class="small">In den Details von „Stempeln“ <b>Auf Apple Watch anzeigen</b> aktivieren.
+          Auf der Uhr das Zifferblatt gedrückt halten → Bearbeiten → Komplikationen → Kurzbefehle → Stempeln.
+          Alternativ in der Kurzbefehle-App der Uhr starten oder „Siri, Stempeln“ sagen.</p>
+      </details>
+      <p class="small muted">Die Uhr muss den Server erreichen können. Teile weder den Schlüssel noch den eingerichteten Kurzbefehl. Bei Verlust den Zugang sperren lassen.</p>
+      <div class="small muted">Zeiterfassung {{v}} · Build {{build}}</div>
     </section>
 
     <section class="card warn">
@@ -211,7 +256,8 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
     $("sNfcToggle").value = base + "/stempeln?a=toggle&src=nfc";
     $("cVal").value = "Bearer " + token;
     $("cToggle").value = base + "/api/v1/clock/toggle?source=nfc";
-    $("cWatch").value = base + "/api/v1/clock/toggle?source=watch";
+    $("cWatch").value = base + "/api/v1/clock/watch";
+    $("watchAuth").value = "Bearer " + token;
     $("cTrig").textContent = kind === "in" ? "Ankunft" : "Verlassen";
     $("cName").textContent = kind === "in" ? "Kommen" : "Gehen";
     $("otherName").textContent = kind === "in" ? "„Gehen“" : "„Kommen“";
@@ -261,6 +307,40 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
       : "Die Zeiterfassung ist gerade nicht erreichbar: " + e.message);
   });
 
+  $("watchTest").onclick = async function () {
+    var status = $("watchStatus");
+    this.disabled = true;
+    status.className = "small";
+    status.textContent = "Verbindung wird geprüft …";
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 12000);
+    try {
+      var r = await fetch($("cWatch").value, {
+        method: "GET", headers: { Authorization: "Bearer " + token }, credentials: "omit",
+        cache: "no-store", redirect: "error", signal: controller.signal
+      });
+      if (!r.ok || !(r.headers.get("content-type") || "").startsWith("text/plain")) {
+        throw new Error(r.status === 401 || r.status === 403 ? "access" : "server");
+      }
+      status.textContent = await r.text();
+      status.className = "small in";
+    } catch (e) {
+      status.className = "small err";
+      status.textContent = e.message === "access" ? "Zugang gesperrt oder ungültig. Bitte einen neuen QR-Code anfordern." :
+        "Server nicht erreichbar. Adresse, WLAN und VPN prüfen. Es wurde nichts gebucht.";
+    } finally { clearTimeout(timeout); this.disabled = false; }
+  };
+  $("watchCopy").onclick = async function () {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify({
+        Adresse: $("cWatch").value, Zugangsschlüssel: "Bearer " + token
+      }));
+      this.textContent = "Schlüssel kopiert ✓";
+    } catch (e) {
+      $("watchStatus").textContent = "Kopieren nicht möglich. In Safari über HTTPS öffnen oder unten manuell einrichten.";
+      $("watchManual").open = true;
+    }
+  };
   $("btnLink").onclick = function () { location.href = base + "/stempeln#t=" + encodeURIComponent(token); };
   $("btnIn").onclick = function () { clock("in"); };
   $("btnOut").onclick = function () { clock("out"); };

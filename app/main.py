@@ -140,6 +140,11 @@ def index(request: Request):
 def setup_page():
     """Einrichtungsseite fürs iPhone (QR-Code). Das Token kommt per #t=… und bleibt im Browser."""
     html = (STATIC_DIR / "setup.html").read_text(encoding="utf-8").replace("{{v}}", __version__)
+    signed = (STATIC_DIR / "Stempeln.shortcut").is_file()
+    html = html.replace("{{watch_auto}}", "" if signed else "hidden")
+    html = html.replace("{{watch_manual}}", "" if signed else "open")
+    build = Path(__file__).with_name("BUILD_NO")
+    html = html.replace("{{build}}", build.read_text().strip() if build.is_file() else "lokal")
     return HTMLResponse(html, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 

@@ -66,6 +66,7 @@ find "$PKG/lib" -name "__pycache__" -type d -prune -exec rm -rf {} +
 
 echo "==> Anwendung"
 cp -r "$ROOT/app" "$PKG/app"
+printf '%s\n' "$BUILD_NO" > "$PKG/app/BUILD_NO"
 find "$PKG/app" -name "__pycache__" -type d -prune -exec rm -rf {} +
 cp -r "$HERE/ui" "$PKG/ui"
 rm -f "$PKG/ui/app.json"

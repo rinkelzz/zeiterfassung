@@ -241,7 +241,11 @@ Verwaltung. Trotzdem das verlorene Gerät unter „Mein Zugang“ bzw. in der Ve
 Die Antwort enthält `message` (z. B. „Eingestempelt um 07:02 Uhr“). Mit den Kurzbefehl-Aktionen
 „Wörterbuchwert abrufen“ (Schlüssel `message`) und „Mitteilung anzeigen“ erscheint sie als Mitteilung.
 
-**Apple Watch:** Ein Kurzbefehl „Stempeln“ mit der Umschalt-Adresse `…/clock/toggle?source=watch`, danach
+**Apple Watch ab 0.43.0** · In „Mein Zugang“ einen eigenen Zugang für die Uhr erzeugen. Den QR-Code mit
+dem iPhone öffnen und „Direkt zur Apple Watch“ antippen. [Einrichtung und Test](docs/apple-watch.md).
+Der Schlüssel darf wie bisher nur für die persönliche Stempeluhr verwendet werden. Bei Verlust den Zugang sperren.
+
+**Bisheriger Weg (weiterhin unterstützt)** · Ein Kurzbefehl „Stempeln“ mit der Umschalt-Adresse `…/clock/toggle?source=watch`, danach
 „Wörterbuchwert abrufen“ (`message`) und „Ergebnis anzeigen“. In den Details „Auf Apple Watch anzeigen“
 einschalten – dann liegt er als Komplikation auf dem Zifferblatt, in der Kurzbefehle-App der Uhr oder hört auf
 „Siri, Stempeln“. Zweimal angetippt innerhalb einer Minute schaltet nicht zurück. Die Uhr braucht eine Verbindung
