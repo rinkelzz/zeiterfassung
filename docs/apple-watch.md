@@ -20,8 +20,10 @@ Verwende HTTPS. Teile weder den QR-Code noch den persönlichen Schlüssel oder d
 
 1. Auf dem iPhone den **Einrichtungsschlüssel kopieren** und **„Stempeln“ laden** antippen.
 2. In „Dateien“ unter „Downloads“ die Datei öffnen und den Kurzbefehl hinzufügen.
-3. Der iPhone-Export enthält keine Importfrage. In „Kurzbefehle“ bei „Stempeln“ auf **…** tippen
-   und den Schlüssel vollständig in das erste gelbe **Text**-Feld einfügen. Den Editor schließen.
+3. Bei **„Hier den Schlüssel eintragen“** im Antwortfeld **Alles auswählen → Einsetzen** wählen.
+   Der kopierte Inhalt muss den Platzhalter „Schlüssel“ samt Leerzeichen vollständig ersetzen.
+   Falls keine Frage erscheint, in „Kurzbefehle“ bei „Stempeln“ auf **…** tippen und den gesamten
+   Inhalt der ersten gelben Aktion **Text** ersetzen.
 4. Über die Details „Auf Apple Watch zeigen“ prüfen. Eine vorhandene eigene Vorlage beim Test behalten.
 
 Die Vorlage verwendet sofort POST. Mit einem Testkonto ausprobieren, der erste Aufruf bucht bereits.

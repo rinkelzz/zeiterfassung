@@ -9,7 +9,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
   zur Uhr springen. Der Verbindungstest ändert keine Buchung. Für die manuelle Einrichtung reichen
   „Inhalte von URL abrufen“ und „Ergebnis anzeigen“. Die bisherige Umschalt-Adresse bleibt gültig.
 - Die Einrichtungsseite bietet den fertigen Kurzbefehl „Stempeln“ zum Download an.
-  Nach dem Import den persönlichen Einrichtungsschlüssel einmal ins erste Textfeld einfügen.
+  Beim Import den Platzhalter durch den persönlichen Einrichtungsschlüssel ersetzen.
 - Das Paket zeigt seine Buildnummer auf der Einrichtungsseite. Testpakete erhalten pro Version
   fortlaufende Nummern ab 0001, das öffentliche Release erhält 0100.
 

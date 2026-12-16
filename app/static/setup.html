@@ -181,9 +181,15 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
             <button type="button" class="wide" id="watchCopy">Einrichtungsschlüssel kopieren</button></li>
           <li>Vorlage laden, in „Dateien“ → „Downloads“ öffnen und zu „Kurzbefehle“ hinzufügen.
             <a class="wide" href="static/Stempeln.shortcut?v={{v}}-{{build}}" download="Stempeln.shortcut">„Stempeln“ laden</a></li>
-          <li>In „Kurzbefehle“ bei „Stempeln“ auf <b>…</b> tippen. Den kopierten Schlüssel vollständig
-            in die erste gelbe Aktion <b>Text</b> einfügen und den Editor schließen.</li>
+          <li>Bei der Importfrage <b>„Hier den Schlüssel eintragen“</b> auf das Antwortfeld tippen,
+            <b>Alles auswählen</b> und <b>Einsetzen</b> wählen. Ersetze den gesamten Platzhalter „Schlüssel“
+            einschließlich des Leerzeichens. Schließe die Einrichtung ab.</li>
         </ol>
+        <details>
+          <summary>Keine Frage erschienen?</summary>
+          <p class="small">Öffne in „Kurzbefehle“ bei „Stempeln“ das Menü <b>…</b> und ersetze den gesamten Inhalt
+            der ersten gelben Aktion <b>Text</b> durch den kopierten Einrichtungsschlüssel.</p>
+        </details>
         <p class="small"><b>Der erste Start stempelt sofort.</b> Zum Prüfen ohne Buchung den Verbindungstest oben verwenden.</p>
       </div>
       <details {{watch_manual}} id="watchManual">

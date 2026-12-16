@@ -1,4 +1,5 @@
 """Apple Watch: Test ohne Buchung, Doppeltipp, Widerruf und SPK-Nummerierung."""
+import hashlib
 import os
 import plistlib
 from pathlib import Path
@@ -47,7 +48,12 @@ def test_watch_setup_and_template():
         assert "{{" not in page.text and "Zeiterfassung 0." in page.text
         signed = Path("app/static/Stempeln.shortcut")
         assert 'class="hidden" id="watchAuto"' not in page.text
-        assert 'erste gelbe Aktion' in page.text
+        assert "Hier den Schlüssel eintragen" in page.text and "Alles auswählen" in page.text
+        # Der geprüfte iPhone-Export hat eine Importfrage für das erste Textfeld.
+        # Bei einem Austausch auch die Verknüpfungen und die leere Zugangskonfiguration prüfen.
+        assert hashlib.sha256(signed.read_bytes()).hexdigest() == (
+            "6180f5eb776834e2d114886737c87c5c242cf4da1bac4c65832c142e3fbc7655"
+        )
         download = client.get("/static/Stempeln.shortcut")
         assert download.status_code == 200 and download.content.startswith(b"AEA1")
         assert download.content == signed.read_bytes()
