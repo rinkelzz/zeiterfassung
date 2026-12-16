@@ -181,9 +181,13 @@ def tracking_start(user: sqlite3.Row) -> Optional[date]:
 def fetch_entries(conn: sqlite3.Connection, user_id: int, start: datetime, end: datetime) -> List[sqlite3.Row]:
     return conn.execute(
         "SELECT * FROM entries WHERE user_id = ? AND start_utc < ? "
-        "AND (end_utc IS NULL OR end_utc > ?) ORDER BY start_utc",
-        (user_id, to_utc_str(end), to_utc_str(start)),
+        "AND (end_utc IS NULL OR end_utc > ? OR start_utc >= ?) ORDER BY start_utc",
+        (user_id, to_utc_str(end), to_utc_str(start), to_utc_str(start)),
     ).fetchall()
+
+
+def invalid_duration(entry: sqlite3.Row) -> bool:
+    return entry["end_utc"] is not None and entry["end_utc"] <= entry["start_utc"]
 
 
 def _short_rests(conn: sqlite3.Connection, user_id: int, rows: List[sqlite3.Row], d_from: date, d_to: date) -> Dict[date, float]:
@@ -197,7 +201,7 @@ def _short_rests(conn: sqlite3.Connection, user_id: int, rows: List[sqlite3.Row]
     if not rows:
         return out
     prev = conn.execute(
-        "SELECT start_utc, end_utc FROM entries WHERE user_id = ? AND end_utc IS NOT NULL AND start_utc < ? "
+        "SELECT start_utc, end_utc FROM entries WHERE user_id = ? AND end_utc > start_utc AND start_utc < ? "
         "ORDER BY end_utc DESC LIMIT 1", (user_id, rows[0]["start_utc"])).fetchone()
     last_end = parse_utc(prev["end_utc"]) if prev else None
     last_day = to_local(parse_utc(prev["start_utc"])).date() if prev else None
@@ -316,9 +320,19 @@ def compute_report(
     check_days = set()  # automatisch beendete Buchungen → „bitte prüfen“
     travel_per_day: Dict[date, int] = {}
     rows = fetch_entries(conn, user["id"], range_start, range_end)
+    # Fehlerhafte Altbuchungen am Starttag anbieten, ohne Zeit, Wege oder Ruhezeiten zu ändern.
+    invalid_ids = {}
+    valid_rows = []
+    for row in rows:
+        if invalid_duration(row):
+            day = to_local(parse_utc(row["start_utc"])).date()
+            invalid_ids.setdefault(day, []).append(row["id"])
+            entries_per_day[day].append(row["id"])
+        else:
+            valid_rows.append(row)
     warn_on = get_setting(conn, "arbzg_warnings") != "0"
-    rest_short = _short_rests(conn, user["id"], rows, d_from, d_to) if warn_on else {}
-    for e in rows:
+    rest_short = _short_rests(conn, user["id"], valid_rows, d_from, d_to) if warn_on else {}
+    for e in valid_rows:
         keys = e.keys()
         if "auto_closed" in keys and e["auto_closed"] and e["end_utc"]:
             check_days.add(to_local(parse_utc(e["start_utc"])).date())
@@ -472,6 +486,7 @@ def compute_report(
                 "warnings": warnings,
                 "segments": len(intervals),
                 "blocks": blocks,
+                "invalid_entry_ids": invalid_ids.get(d, []),
                 "entry_ids": sorted(set(entries_per_day[d])),
                 "absence": kind,
                 "absence_id": ab["id"] if ab else None,

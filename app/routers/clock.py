@@ -80,7 +80,9 @@ def do_clock_in(conn: sqlite3.Connection, user: sqlite3.Row, data: Optional[Cloc
     travel = travel_minutes(conn, src, "in")
     start = now - timedelta(minutes=travel)
     # nie vor das Ende der letzten Buchung (z. B. kurz raus und wieder rein)
-    last = conn.execute("SELECT MAX(end_utc) AS e FROM entries WHERE user_id = ?", (user["id"],)).fetchone()["e"]
+    last = conn.execute(
+        "SELECT MAX(end_utc) AS e FROM entries WHERE user_id = ? AND end_utc > start_utc", (user["id"],)
+    ).fetchone()["e"]
     if last and parse_utc(last) > start:
         start = parse_utc(last)
         travel = max(0, int((now - start).total_seconds() // 60))
@@ -106,13 +108,19 @@ def do_clock_out(conn: sqlite3.Connection, user: sqlite3.Row, data: Optional[Clo
     now = now_utc()
     travel = travel_minutes(conn, src, "out")
     end = now + timedelta(minutes=travel)
+    if end <= parse_utc(entry["start_utc"]):
+        return _status(conn, user, False, "Du bleibst eingestempelt. Das Ende muss nach dem Beginn liegen. "
+                       "Bitte später erneut ausstempeln oder die Wegezeit prüfen.")
     note = entry["note"]
     if data and data.note:
         note = f"{note} | {data.note}" if note else data.note
-    conn.execute(
-        "UPDATE entries SET end_utc = ?, note = ?, updated_at = ?, travel_out_min = ? WHERE id = ?",
-        (to_utc_str(end), note, to_utc_str(now), travel, entry["id"]),
+    changed = conn.execute(
+        "UPDATE entries SET end_utc = ?, note = ?, updated_at = ?, travel_out_min = ? "
+        "WHERE id = ? AND end_utc IS NULL AND start_utc = ?",
+        (to_utc_str(end), note, to_utc_str(now), travel, entry["id"], entry["start_utc"]),
     )
+    if not changed.rowcount:
+        return _status(conn, user, False, "Buchung wurde inzwischen geändert. Bitte Status prüfen.")
     audit(conn, user["id"], "clock_out", f"entry:{entry['id']}", src + (f" (+{travel} min Wegezeit)" if travel else ""))
     status = _status(conn, user, True, "")
     status["message"] = f"Ausgestempelt um {local_hhmm(now)} Uhr"

@@ -98,3 +98,42 @@ def test_watch_toggle_ignores_double_tap(admin, uid):
         assert r2.json()["status"] == "in" and not r2.json()["changed"] and "Gerade erst" in r2.json()["message"]
         e = admin.get("/api/v1/entries", params={"user_id": uid}).json()
         assert any(x["source"] == "watch" and x["end"] is None for x in e)
+
+
+@pytest.mark.parametrize("start,end", [
+    ("2026-02-11T07:33:21+00:00", "2026-02-11T07:33:21+00:00"),
+    ("2026-02-28T23:00:00+00:00", "2026-02-28T22:59:00+00:00"),
+])
+def test_invalid_duration_visible_and_repairable(admin, uid, start, end):
+    from app.timeutil import local_date_of
+    day = local_date_of(start)
+    params = {"user_id": uid, "from": day, "to": day}
+    conn = dbmod.connect()
+    try:
+        eid = conn.execute(
+            "INSERT INTO entries(user_id,start_utc,end_utc,source,created_at,note,travel_in_min) "
+            "VALUES (?,?,?,'nfc',?,'Original',5)", (uid, start, end, start)).lastrowid
+    finally:
+        conn.close()
+
+    def report():
+        return admin.get("/api/v1/reports/user", params=params).json()["days"][0]
+
+    d = report()
+    assert d["invalid_entry_ids"] == d["entry_ids"] == [eid]
+    assert d["worked_s"] == d["travel_min"] == 0 and not d["overlap"]
+    entry, = admin.get("/api/v1/entries", params=params).json()
+    assert entry["invalid_duration"] and entry["id"] == eid
+    # Ein echter Konflikt muss trotz Altbuchung erkennbar bleiben.
+    other = add(admin, uid, day + "T08:33", day + "T09:00")
+    data = {"start": day + "T08:33", "end": day + "T17:36", "repair_invalid": True}
+    url = f"/api/v1/entries/{eid}"
+    conflict = admin.patch(url, json=data)
+    assert conflict.status_code == 409 and conflict.json()["detail"]["conflict"]["id"] == other
+    assert admin.delete(f"/api/v1/entries/{other}").is_success
+    saved = admin.patch(url, json=data).json()
+    assert saved["id"] == eid and saved["note"] == "Original" and saved["source"] == "nfc"
+    assert not saved["invalid_duration"] and saved["edited"]
+    assert admin.patch(url, json=data).status_code == 409
+    assert report()["invalid_entry_ids"] == [] and report()["worked_s"] > 0
+    assert "entry_updated" in admin.get("/api/v1/audit", params={"q": f"entry:{eid}"}).text

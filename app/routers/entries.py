@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from ..closing import ensure_open, utc_day
 from ..db import audit, get_db
-from ..reports import ABSENCE_KINDS, holidays_between, target_fn
+from ..reports import ABSENCE_KINDS, fetch_entries, holidays_between, invalid_duration, target_fn
 from ..security import admin_user, current_user
 from ..timeutil import (day_start_utc, daterange, local_date_of, local_iso, now_utc, now_utc_str, parse_utc,
                         to_local, to_utc_str)
@@ -44,6 +44,7 @@ def entry_out(r: sqlite3.Row) -> dict:
         "end": local_iso(r["end_utc"]),
         "source": r["source"],
         "note": r["note"],
+        "invalid_duration": invalid_duration(r),
         "edited": r["updated_by"] is not None,
         "travel_in_min": r["travel_in_min"],
         "travel_out_min": r["travel_out_min"],
@@ -64,6 +65,7 @@ class EntryUpdate(BaseModel):
     start: Optional[datetime] = None
     end: Optional[datetime] = None
     note: Optional[str] = Field(None, max_length=200)
+    repair_invalid: bool = False
     reopen: bool = Field(False, description="Ende entfernen (wieder eingestempelt)")
 
 
@@ -88,6 +90,7 @@ def find_overlap(conn, user_id: int, start: str, end: Optional[str], exclude_ids
     ex = [i for i in exclude_ids if i] or [-1]
     return conn.execute(
         f"SELECT * FROM entries WHERE user_id = ? AND id NOT IN ({','.join('?' * len(ex))}) "
+        "AND (end_utc IS NULL OR end_utc > start_utc) "
         "AND start_utc < ? AND COALESCE(end_utc, ?) > ? ORDER BY start_utc",
         (user_id, *ex, end or FAR_FUTURE, FAR_FUTURE, start),
     ).fetchone()
@@ -127,11 +130,7 @@ def list_entries(
 ):
     uid = resolve_user_id(user, user_id)
     d_from, d_to = default_range(from_, to)
-    rows = conn.execute(
-        "SELECT * FROM entries WHERE user_id = ? AND start_utc < ? AND (end_utc IS NULL OR end_utc > ?) "
-        "ORDER BY start_utc",
-        (uid, to_utc_str(day_start_utc(d_to + timedelta(days=1))), to_utc_str(day_start_utc(d_from))),
-    ).fetchall()
+    rows = fetch_entries(conn, uid, day_start_utc(d_from), day_start_utc(d_to + timedelta(days=1)))
     return [entry_out(r) for r in rows]
 
 
@@ -161,6 +160,8 @@ def update_entry(entry_id: int, data: EntryUpdate, admin=Depends(admin_user), co
     e = conn.execute("SELECT * FROM entries WHERE id = ?", (entry_id,)).fetchone()
     if not e:
         raise HTTPException(404, "Buchung nicht gefunden")
+    if data.repair_invalid and not invalid_duration(e):
+        raise HTTPException(409, "Buchung wurde bereits geändert. Bitte den Monat neu laden.")
     start = to_utc_str(data.start) if data.start else e["start_utc"]
     if data.reopen:
         end = None
@@ -170,14 +171,16 @@ def update_entry(entry_id: int, data: EntryUpdate, admin=Depends(admin_user), co
     ensure_open(conn, e["user_id"], [utc_day(e["start_utc"]), utc_day(e["end_utc"]), utc_day(start), utc_day(end)])
     _check_entry(conn, e["user_id"], start, end, exclude_id=entry_id)
     try:
-        conn.execute(
+        changed = conn.execute(
             # eine Korrektur durch den Admin gilt als geprüft
             "UPDATE entries SET start_utc = ?, end_utc = ?, note = ?, updated_at = ?, updated_by = ?, auto_closed = 0 "
-            "WHERE id = ?",
-            (start, end, note, now_utc_str(), admin["id"], entry_id),
+            "WHERE id = ? AND start_utc = ? AND end_utc IS ?",
+            (start, end, note, now_utc_str(), admin["id"], entry_id, e["start_utc"], e["end_utc"]),
         )
     except sqlite3.IntegrityError:
         raise HTTPException(409, "Nutzer hat bereits eine offene Buchung")
+    if not changed.rowcount:
+        raise HTTPException(409, "Buchung wurde inzwischen geändert. Bitte den Monat neu laden.")
     audit(
         conn, admin["id"], "entry_updated", f"entry:{entry_id}",
         f"vorher {e['start_utc']} – {e['end_utc']}, nachher {start} – {end}",

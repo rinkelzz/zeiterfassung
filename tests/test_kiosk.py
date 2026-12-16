@@ -54,7 +54,7 @@ def test_pin_rules(emp):
     assert c.get("/api/v1/me").json()["has_pin"] is True
 
 
-def test_tablet_flow(admin, emp, tablet):
+def test_tablet_flow(admin, emp, tablet, advance_clock):
     k, uid = tablet["c"], emp["uid"]
     users = k.get("/api/v1/kiosk/users").json()
     assert users["kiosk"] == "Tablet Wache"
@@ -66,6 +66,7 @@ def test_tablet_flow(admin, emp, tablet):
     r = k.post("/api/v1/kiosk/action", json={"user_id": uid, "pin": "4711", "action": "in"}).json()
     assert r["status"] == "in" and "Eingestempelt" in r["message"] and "5 min Wegezeit" in r["message"]
     assert [u for u in k.get("/api/v1/kiosk/users").json()["users"] if u["id"] == uid][0]["present"] is True
+    advance_clock()
     r = k.post("/api/v1/kiosk/action", json={"user_id": uid, "pin": "4711", "action": "out"}).json()
     assert r["status"] == "out" and "Ausgestempelt" in r["message"]
     entries = admin.get("/api/v1/entries", params={"user_id": uid}).json()

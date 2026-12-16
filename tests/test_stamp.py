@@ -43,7 +43,7 @@ def test_not_paired_and_bad_token(worker):
         assert p.post("/api/v1/stamp/pair", json={"token": "ze_falsch_falsch_falsch"}).status_code == 401
 
 
-def test_pair_sets_httponly_strict_cookie_and_stamps(worker):
+def test_pair_sets_httponly_strict_cookie_and_stamps(worker, advance_clock):
     with _phone() as p:
         r = p.post("/api/v1/stamp/pair", json={"token": worker["token"]})
         assert r.status_code == 200 and r.json()["user"] == "Lina Link"
@@ -60,7 +60,8 @@ def test_pair_sets_httponly_strict_cookie_and_stamps(worker):
         # Umschalten direkt danach: Schutz gegen Doppel-Scan
         r = p.post("/api/v1/stamp/toggle?src=nfc").json()
         assert r["changed"] is False and "Gerade erst gestempelt" in r["message"] and r["status"] == "in"
-        # Gehen geht immer (eindeutige Absicht)
+        # Gehen nach einer Sekunde ist trotz Umschaltschutz möglich
+        advance_clock()
         r = p.post("/api/v1/stamp/out").json()
         assert r["changed"] and r["status"] == "out"
         with connect() as conn:
@@ -71,12 +72,13 @@ def test_pair_sets_httponly_strict_cookie_and_stamps(worker):
         assert p.get("/api/v1/stamp/status").status_code == 401
 
 
-def test_toggle_after_guard(worker, monkeypatch):
-    import app.routers.stamp as st
-    monkeypatch.setattr(st, "TOGGLE_GUARD_SECONDS", 0)
+def test_toggle_after_guard(worker, advance_clock):
+    from app.routers.stamp import TOGGLE_GUARD_SECONDS
+    advance_clock(TOGGLE_GUARD_SECONDS + 2)
     with _phone() as p:
         p.post("/api/v1/stamp/pair", json={"token": worker["token"]})
         a = p.post("/api/v1/stamp/toggle").json()
+        advance_clock(TOGGLE_GUARD_SECONDS + 1)
         b = p.post("/api/v1/stamp/toggle").json()
         assert a["changed"] and b["changed"] and a["status"] != b["status"]
 

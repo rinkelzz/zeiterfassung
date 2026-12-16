@@ -197,7 +197,11 @@ async function refreshHome() {
 
 async function clockAction() {
   const btn = $("clockBtn"); btn.disabled = true;
-  try { await api("clock/" + btn.dataset.action, { method: "POST", body: { source: "web" } }); await refreshHome(); }
+  try {
+    const result = await api("clock/" + btn.dataset.action, { method: "POST", body: { source: "web" } });
+    if (!result.changed) alert(result.message);
+    await refreshHome();
+  }
   catch (e) { alert(e.message); } finally { btn.disabled = false; }
 }
 
@@ -243,6 +247,14 @@ async function loadMonth() {
       <span class="muted small">über 10 Stunden am Tag oder weniger als 11 Stunden Ruhezeit – Details in der Tabelle</span>` : "";
   if (t.overlaps) $("mWarn").innerHTML += `${t.warnings ? "<br>" : ""}<span class="tag warn">${ic("alert")}${t.overlaps} Tag${t.overlaps === 1 ? "" : "e"} mit überlappenden Buchungen</span>
       <span class="muted small">diese Zeit zählt sonst doppelt – Tag antippen und korrigieren oder zusammenführen</span>`;
+  const invalidDays = rep.days.filter(d => d.invalid_entry_ids?.length);
+  if (invalidDays.length) {
+    const count = invalidDays.reduce((n, d) => n + d.invalid_entry_ids.length, 0);
+    $("mWarn").innerHTML += `<div class="row"><span class="tag warn">${ic("alert")}${count} Buchung${count === 1 ? "" : "en"} ohne gültige Dauer</span>
+      <span class="muted small">Nicht als Arbeitszeit gezählt</span>
+      ${invalidDays.map(d => state.monthClosed ? deShort(d.date) :
+        `<button class="mini" data-review="${d.date}">${deShort(d.date)} prüfen</button>`).join(" ")}</div>`;
+  }
   const today = todayIso();
   const rows = rep.days.map(d => {
     const off = (!d.workday || d.before_start) && !d.worked_s;
@@ -266,12 +278,13 @@ async function loadMonth() {
       : "Weniger als 11 Stunden Ruhezeit seit dem letzten Arbeitstag (§ 5 Arbeitszeitgesetz)"}">${ic("alert")}${esc(w.text)}</span> `).join("");
     const pend = (state.openReqs[d.date] || []).length
       ? `<span class="tag pending" title="Korrekturantrag wartet auf Entscheidung">${ic("hourglass")}Antrag offen</span> ` : "";
+    const invalid = d.invalid_entry_ids?.length ? '<span class="tag warn">Ungültige Dauer</span> ' : "";
     const ovl = d.overlap ? '<span class="tag warn" title="Zwei Buchungen laufen gleichzeitig – die Zeit zählt doppelt. Tag antippen und korrigieren oder zusammenführen.">' + ic("alert") + 'Überschneidung</span> ' : "";
     const check = d.needs_check ? '<span class="tag warn" title="Ausstempeln vergessen – die Buchung wurde automatisch beendet. Bitte Gehen-Zeit prüfen und korrigieren.">' + ic("alert") + 'bitte prüfen</span> ' : "";
     const row = `<tr class="day ${off ? "weekend" : ""} ${d.date === today ? "today" : ""}" data-day="${d.date}">
       <td>${d.weekday} ${deShort(d.date)}</td><td class="stamps">${kommen}</td><td class="stamps">${gehen}</td>
       <td class="num">${d.worked_s ? d.worked : ""}</td><td class="num">${d.target_s ? d.target : ""}</td>
-      <td class="num">${diff}</td><td>${ue}</td><td>${pend}${ovl}${check}${warn}${info}${brk}</td></tr>`;
+      <td class="num">${diff}</td><td>${ue}</td><td>${pend}${invalid}${ovl}${check}${warn}${info}${brk}</td></tr>`;
     return row + (state.openDay === d.date ? (isAdmin() ? detailRow(d) : requestRow(d)) : "");
   }).join("");
   $("mTable").innerHTML = `<thead><tr><th>Tag</th><th>Kommen</th><th>Gehen</th><th class="num">Ist</th><th class="num">Soll</th><th class="num">Saldo</th><th></th><th></th></tr></thead>
@@ -495,6 +508,7 @@ const SOURCE_LABEL = { web: "Web", shortcut: "Kurzbefehl", watch: "Apple Watch",
 
 // Buchungen, die sich mit einer anderen Buchung desselben Tages überschneiden
 function overlapIds(entries) {
+  entries = entries.filter(e => !e.invalid_duration);
   const ids = new Set();
   const t = (x, open) => x ? new Date(x).getTime() : open;
   for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
@@ -544,15 +558,21 @@ async function conflictAction(btn) {
   }
 }
 
+function durationWarning(e) {
+  if (!e.invalid_duration) return "";
+  return `<span class="tag warn">${ic("alert")}#${e.id} · Ungültige Dauer · ${esc(e.start.slice(11, 19))}–${esc(e.end.slice(11, 19))}</span>`;
+}
+
 function detailRow(d) {
   const kinds = state.settings.absence_kinds;
   const entries = d.entry_ids.map(id => state.monthEntries[id]).filter(Boolean);
   const ovl = overlapIds(entries);
   const ent = entries.map(e => `
     <div class="row ${ovl.has(e.id) ? "ovl" : ""}" data-entry="${e.id}">
-      <input type="datetime-local" class="es" value="${e.start.slice(0, 16)}">
+      ${durationWarning(e)}
+      <input type="datetime-local" class="es" ${e.invalid_duration ? 'step="1"' : ""} value="${e.start.slice(0, e.invalid_duration ? 19 : 16)}">
       <span>–</span>
-      <input type="datetime-local" class="ee" value="${e.end ? e.end.slice(0, 16) : ""}" ${e.end ? "" : 'placeholder="läuft"'}>
+      <input type="datetime-local" class="ee" ${e.invalid_duration ? 'step="1"' : ""} value="${e.end ? e.end.slice(0, e.invalid_duration ? 19 : 16) : ""}" ${e.end ? "" : 'placeholder="läuft"'}>
       <input class="en" placeholder="Notiz" value="${esc(e.note || "")}" style="width:180px">
       <button class="mini" data-act="save-entry">Speichern</button>
       <button class="mini danger" data-act="del-entry">Löschen</button>
@@ -682,9 +702,10 @@ function requestRow(d) {
   const ent = entries.map(e => {
     const busy = state.openReqEntries.has(e.id);
     return `<div class="row ${ovl.has(e.id) ? "ovl" : ""}" data-entry="${e.id}">
-      <input type="datetime-local" class="es" value="${e.start.slice(0, 16)}">
+      ${durationWarning(e)}
+      <input type="datetime-local" class="es" ${e.invalid_duration ? 'step="1"' : ""} value="${e.start.slice(0, e.invalid_duration ? 19 : 16)}">
       <span>–</span>
-      <input type="datetime-local" class="ee" value="${e.end ? e.end.slice(0, 16) : ""}">
+      <input type="datetime-local" class="ee" ${e.invalid_duration ? 'step="1"' : ""} value="${e.end ? e.end.slice(0, e.invalid_duration ? 19 : 16) : ""}">
       ${busy ? '<span class="tag pending">' + ic("hourglass") + 'Antrag offen</span>'
              : `<button class="mini" data-rq="change">Änderung beantragen</button>
                 <button class="mini danger" data-rq="delete">Löschung beantragen</button>`}
@@ -725,6 +746,7 @@ async function requestAction(btn) {
         const s = box.querySelector(".ns").value, en = box.querySelector(".ne").value;
         if (!s || !en) throw new Error("Bitte Kommen und Gehen angeben");
         let endDay = day;
+        if (en === s && !confirm("Gleiche Uhrzeiten ergeben eine 24-Stunden-Schicht. Fortfahren?")) return;
         if (en <= s) { const d = new Date(day + "T12:00"); d.setDate(d.getDate() + 1); endDay = isoDay(d); }
         body.start = `${day}T${s}`; body.end = `${endDay}T${en}`;
       } else {
@@ -1126,8 +1148,24 @@ async function detailAction(btn) {
       const s = box.querySelector(".ns").value, en = box.querySelector(".ne").value;
       if (!s || !en) throw new Error("Bitte Kommen und Gehen angeben");
       let endDay = day;
+      if (en === s && !confirm("Gleiche Uhrzeiten ergeben eine 24-Stunden-Schicht. Fortfahren?")) return;
       if (en <= s) { const d = new Date(day + "T12:00"); d.setDate(d.getDate() + 1); endDay = isoDay(d); }
-      await api("entries", { method: "POST", body: { user_id: state.uid, start: `${day}T${s}`, end: `${endDay}T${en}`, note: box.querySelector(".nn").value || null } });
+      const start = `${day}T${s}`, end = `${endDay}T${en}`;
+      const note = box.querySelector(".nn").value || null;
+      const matches = (state.monthDays[day].invalid_entry_ids || []).map(id => state.monthEntries[id])
+        .filter(e => e && e.start.slice(0, 16) >= start && e.start.slice(0, 16) < end);
+      if (matches.length > 1) throw new Error("Mehrere ungültige Buchungen. Bitte die passende Zeile oben korrigieren.");
+      if (matches.length) {
+        const old = matches[0];
+        const prompt = `Buchung #${old.id} hat keine gültige Dauer (${old.start.slice(11, 19)}–${old.end.slice(11, 19)}).\n` +
+          `Auf ${deDate(day)} ${s} bis ${deDate(endDay)} ${en} korrigieren?`;
+        if (!confirm(prompt)) return;
+        const body = { start, end, repair_invalid: true };
+        if (note) body.note = old.note ? `${old.note} · ${note}` : note;
+        await api("entries/" + old.id, { method: "PATCH", body });
+      } else {
+        await api("entries", { method: "POST", body: { user_id: state.uid, start, end, note } });
+      }
     } else if (act === "set-abs") {
       await api("absences", { method: "POST", body: { user_id: state.uid, from_day: day, kind: box.querySelector(".ak").value, half_day: box.querySelector(".ah").checked } });
     } else if (act === "del-abs") {
@@ -2065,6 +2103,15 @@ $("clockBtn").onclick = clockAction;
 $("mMonth").onchange = () => { if ($("mMonth").value) { state.month = $("mMonth").value; state.openDay = null; loadMonth(); } };
 $("mPrev").onclick = () => shiftMonth(-1);
 $("mNext").onclick = () => shiftMonth(1);
+$("mWarn").addEventListener("click", async e => {
+  const day = e.target.closest("[data-review]")?.dataset.review;
+  if (!day || state.monthClosed) return;
+  try {
+    state.openDay = day;
+    await loadMonth();
+    $("mTable").querySelector("tr.detail")?.scrollIntoView({ block: "center" });
+  } catch (err) { alert(err.message); }
+});
 $("mTable").addEventListener("click", e => onMonthClick(e).catch(err => alert(err.message)));
 $("csvBtn").onclick = async () => {
   const { from, to } = monthRange();

@@ -57,7 +57,7 @@ def test_qr_setup(tim):
     assert tim["setup"]["token"] == tim["token"]
 
 
-def test_shortcut_clock_flow(tim):
+def test_shortcut_clock_flow(tim, advance_clock):
     with TestClient(app) as c:
         h = bearer(tim["token"])
         r = c.post("/api/v1/clock/in", headers=h)  # ohne Body, wie ein schlichter Kurzbefehl
@@ -65,12 +65,14 @@ def test_shortcut_clock_flow(tim):
         r = c.post("/api/v1/clock/in", headers=h, json={"source": "shortcut"})
         assert r.json()["changed"] is False and "Bereits" in r.json()["message"]
         assert c.get("/api/v1/clock/status", headers=h).json()["status"] == "in"
+        advance_clock()
         r = c.post("/api/v1/clock/out", headers=h, json={"source": "shortcut"})
         assert r.json()["status"] == "out" and r.json()["changed"]
         r = c.post("/api/v1/clock/out", headers=h)
         assert r.json()["changed"] is False
         r = c.post("/api/v1/clock/toggle", headers=h, json={"source": "nfc"})
         assert r.json()["status"] == "in"
+        advance_clock()
         r = c.post("/api/v1/clock/toggle", headers=h, json={"source": "nfc"})
         assert r.json()["status"] == "out"
 

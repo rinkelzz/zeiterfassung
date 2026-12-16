@@ -61,10 +61,11 @@ def test_other_sources_without_travel(ctx):
     assert entries(c, uid)[-1]["travel_out_min"] == 10
 
 
-def test_travel_never_overlaps_previous_entry(ctx):
+def test_travel_never_overlaps_previous_entry(ctx, advance_clock):
     c, uid, h = ctx
     c.patch("/api/v1/settings", json={"travel_in_minutes": 10, "travel_out_minutes": 10, "travel_sources": ["nfc"]})
     c.post("/api/v1/clock/in?source=web", headers=h)
+    advance_clock()
     c.post("/api/v1/clock/out?source=web", headers=h)          # Ende jetzt
     r = c.post("/api/v1/clock/in?source=nfc", headers=h).json()  # gleich wieder rein
     assert r["changed"]
@@ -77,3 +78,29 @@ def test_settings_validation(ctx):
     c, _, _ = ctx
     assert c.patch("/api/v1/settings", json={"travel_in_minutes": 500}).status_code == 422
     assert c.patch("/api/v1/settings", json={"travel_sources": ["teleport"]}).status_code == 400
+
+
+def test_zero_duration_stays_open_until_valid(ctx, advance_clock):
+    c, uid, h = ctx
+    assert c.post("/api/v1/clock/in?source=web", headers=h).json()["changed"]
+    for action in ("out", "toggle"):
+        r = c.post("/api/v1/clock/" + action + "?source=web", headers=h).json()
+        assert not r["changed"] and r["status"] == "in" and "eingestempelt" in r["message"]
+    assert entries(c, uid)[-1]["end"] is None
+    advance_clock()
+    assert c.post("/api/v1/clock/out?source=web", headers=h).json()["changed"]
+    e, = entries(c, uid)
+    assert not e["invalid_duration"] and e["start"] < e["end"]
+
+
+def test_travel_future_start_cannot_close_early(ctx, advance_clock):
+    c, uid, h = ctx
+    c.patch("/api/v1/settings", json={"travel_out_minutes": 10, "travel_sources": ["nfc"]})
+    c.post("/api/v1/clock/in?source=web", headers=h)
+    c.post("/api/v1/clock/out?source=nfc", headers=h)
+    c.post("/api/v1/clock/in?source=web", headers=h)
+    assert not c.post("/api/v1/clock/out?source=web", headers=h).json()["changed"]
+    advance_clock(601)
+    assert c.post("/api/v1/clock/out?source=web", headers=h).json()["changed"]
+    a, b = entries(c, uid)
+    assert a["end"] == b["start"] < b["end"]

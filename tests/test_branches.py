@@ -76,7 +76,7 @@ def test_users_without_branch_everywhere(admin, setup):
         assert "Ohne Filiale" in {u["name"] for u in k.get("/api/v1/kiosk/users").json()["users"]}
 
 
-def test_accounts_after_pin(admin, setup):
+def test_accounts_after_pin(admin, setup, advance_clock):
     ids = setup["ids"]
     with tablet(setup["kiosk"]) as k:
         r = k.post("/api/v1/kiosk/action", json={"user_id": ids["nora"], "pin": "2468", "action": "status"}).json()
@@ -86,6 +86,7 @@ def test_accounts_after_pin(admin, setup):
         assert a["vacation_remaining"] == 30
         r = k.post("/api/v1/kiosk/action", json={"user_id": ids["nora"], "pin": "2468", "action": "in"}).json()
         assert r["status"] == "in" and "accounts" in r
+        advance_clock()
         r = k.post("/api/v1/kiosk/action", json={"user_id": ids["nora"], "pin": "2468", "action": "out"}).json()
         assert r["status"] == "out" and r["accounts"]["today_worked"] == "0:00"
         # falsche PIN verrät nichts

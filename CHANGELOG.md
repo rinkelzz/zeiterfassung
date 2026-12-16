@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.42.1] – 2026-12-16
+
+### Behoben
+- **Buchungsfehler beim Nachtragen** (#11). Die Monatsansicht zeigt Buchungen mit gleichem oder
+  früherem Ende am Starttag mit Nummer und Sekunden an. Sie zählen weder als Arbeitszeit noch
+  als Überschneidung. Admins können beim Nachtragen die betroffene Buchung nach Bestätigung
+  korrigieren. Beschäftigte können wie gewohnt eine Änderung beantragen.
+- Beim Ausstempeln bleibt die Buchung offen, wenn das Ende auch mit Wegezeit nicht nach dem
+  Beginn liegt. Die Stempeluhr erklärt, warum sie die Buchung nicht beendet hat.
+
 ## [0.42.0] – 2026-12-15
 
 ### Neu
@@ -636,6 +646,7 @@ Erste öffentliche Version.
 - CSV-Import (z. B. aus rinkelzz/gleitzeit) und CSV-Export, Änderungsprotokoll
 - Synology-Paket für DSM 7: eigenes DSM-Fenster, Single Sign-on, Login mit DSM-Konto inkl. Zwei-Faktor
 
+[0.42.1]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.42.1
 [0.42.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.42.0
 [0.41.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.41.0
 [0.40.0]: https://github.com/rinkelzz/zeiterfassung/releases/tag/v0.40.0
