@@ -8,8 +8,8 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
 - **Apple Watch** (#12). Unter „Mein Zugang“ den persönlichen QR-Code mit dem iPhone öffnen und
   zur Uhr springen. Der Verbindungstest ändert keine Buchung. Für die manuelle Einrichtung reichen
   „Inhalte von URL abrufen“ und „Ergebnis anzeigen“. Die bisherige Umschalt-Adresse bleibt gültig.
-- Die Einrichtungsseite bietet den Import mit einer einzigen Einrichtungsfrage an, wenn eine
-  signierte Vorlage im Paket liegt. Der persönliche Schlüssel bleibt getrennt von der Vorlage.
+- Die Einrichtungsseite bietet den fertigen Kurzbefehl „Stempeln“ zum Download an.
+  Nach dem Import den persönlichen Einrichtungsschlüssel einmal ins erste Textfeld einfügen.
 - Das Paket zeigt seine Buildnummer auf der Einrichtungsseite. Testpakete erhalten pro Version
   fortlaufende Nummern ab 0001, das öffentliche Release erhält 0100.
 

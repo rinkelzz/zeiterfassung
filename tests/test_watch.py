@@ -46,11 +46,12 @@ def test_watch_setup_and_template():
         assert "watchTest" in page.text and "watchManual" in page.text
         assert "{{" not in page.text and "Zeiterfassung 0." in page.text
         signed = Path("app/static/Stempeln.shortcut")
-        if signed.exists():
-            assert signed.read_bytes().startswith(b"AEA1")
-            assert 'class="hidden" id="watchAuto"' not in page.text
-        else:
-            assert 'class="hidden" id="watchAuto"' in page.text
+        assert 'class="hidden" id="watchAuto"' not in page.text
+        assert 'erste gelbe Aktion' in page.text
+        download = client.get("/static/Stempeln.shortcut")
+        assert download.status_code == 200 and download.content.startswith(b"AEA1")
+        assert download.content == signed.read_bytes()
+    # Der Generator ist unabhängig vom bereits signierten iPhone-Export.
     template = plistlib.loads(plistlib.dumps(watch_shortcut.build()))
     assert "Watch" in template["WFWorkflowTypes"]
     question, = template["WFWorkflowImportQuestions"]

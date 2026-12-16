@@ -18,8 +18,12 @@ Verwende HTTPS. Teile weder den QR-Code noch den persönlichen Schlüssel oder d
 
 ## Import mit signierter Vorlage
 
-Wenn **„Stempeln“ laden** sichtbar ist, kannst du die beiden Aktionen fertig übernehmen.
-Einrichtungsschlüssel kopieren, Datei auf dem iPhone öffnen und den Schlüssel bei der Importfrage einsetzen.
+1. Auf dem iPhone den **Einrichtungsschlüssel kopieren** und **„Stempeln“ laden** antippen.
+2. In „Dateien“ unter „Downloads“ die Datei öffnen und den Kurzbefehl hinzufügen.
+3. Der iPhone-Export enthält keine Importfrage. In „Kurzbefehle“ bei „Stempeln“ auf **…** tippen
+   und den Schlüssel vollständig in das erste gelbe **Text**-Feld einfügen. Den Editor schließen.
+4. Über die Details „Auf Apple Watch zeigen“ prüfen. Eine vorhandene eigene Vorlage beim Test behalten.
+
 Die Vorlage verwendet sofort POST. Mit einem Testkonto ausprobieren, der erste Aufruf bucht bereits.
 Der Schlüssel enthält Serveradresse und persönlichen Stempelzugang in lesbarer Form. Er gehört nur in
 die eigene Kurzbefehle-App. Bei Verlust den Zugang in der Zeiterfassung widerrufen.
@@ -41,7 +45,7 @@ PR-Branches erhöhen die Nummer. Ein erneuter Lauf desselben Commits behält die
 Ab 100 bricht der Testbau ab. Der Release-Workflow setzt 0100. Nur die Veröffentlichung im
 Release-Workflow verteilt das Paket an die Paketquelle.
 
-Für die Vorlage auf einem Mac **mit aktiver iCloud-Anmeldung** im Repository `python3 synology/watch_shortcut.py --sign` ausführen.
+Die mitgelieferte Datei ist der unveränderte iPhone-Export. Für eine neue Variante auf einem Mac **mit aktiver iCloud-Anmeldung** im Repository `python3 synology/watch_shortcut.py --sign` ausführen.
 Apple erhält die leere Vorlage zur Signatur. Die erzeugte Datei `app/static/Stempeln.shortcut`
 vor dem Paketbau hinzufügen und auf einem iPhone testen. Ohne signierte Datei bietet die
 Seite automatisch die manuelle Einrichtung an. Niemals einen personalisierten Kurzbefehl einchecken.

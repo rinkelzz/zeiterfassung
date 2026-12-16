@@ -179,10 +179,12 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
         <ol>
           <li>Persönlichen Schlüssel kopieren. Er enthält die Serveradresse und deinen Stempelzugang.
             <button type="button" class="wide" id="watchCopy">Einrichtungsschlüssel kopieren</button></li>
-          <li>Vorlage in „Kurzbefehle“ öffnen und den Schlüssel bei der Einrichtung einfügen.
-            <a class="wide" href="static/Stempeln.shortcut" download="Stempeln.shortcut">„Stempeln“ laden</a>
-            <span class="small muted">Öffne die Datei bei Bedarf in „Dateien“ → „Downloads“.</span></li>
+          <li>Vorlage laden, in „Dateien“ → „Downloads“ öffnen und zu „Kurzbefehle“ hinzufügen.
+            <a class="wide" href="static/Stempeln.shortcut?v={{v}}-{{build}}" download="Stempeln.shortcut">„Stempeln“ laden</a></li>
+          <li>In „Kurzbefehle“ bei „Stempeln“ auf <b>…</b> tippen. Den kopierten Schlüssel vollständig
+            in die erste gelbe Aktion <b>Text</b> einfügen und den Editor schließen.</li>
         </ol>
+        <p class="small"><b>Der erste Start stempelt sofort.</b> Zum Prüfen ohne Buchung den Verbindungstest oben verwenden.</p>
       </div>
       <details {{watch_manual}} id="watchManual">
         <summary>Kurzbefehl selbst anlegen</summary>
@@ -195,7 +197,7 @@ b.ui { background: var(--code); padding: 2px 6px; border-radius: 6px; font-weigh
             Diesen Wert einschließlich „Bearer“ einfügen:
             <div class="copy"><input id="watchAuth" aria-label="Persönlicher Header" type="password" readonly autocomplete="off"><button data-copy="watchAuth">Kopieren</button></div>
           </li>
-          <li>Als zweite Aktion <b>Ergebnis anzeigen</b> hinzufügen. Mit der Methode <b>GET</b> kannst du die Verbindung auch auf der Uhr ohne Buchung prüfen.</li>
+          <li>Als zweite Aktion <b>Inhalte anzeigen</b> (je nach iOS „Ergebnis anzeigen“) hinzufügen. Mit der Methode <b>GET</b> kannst du die Verbindung auch auf der Uhr ohne Buchung prüfen.</li>
           <li>Zum Stempeln die Methode auf <b>POST</b> ändern. Ab dann löst jeder Aufruf außerhalb der Schutzzeit eine Buchung aus.</li>
         </ol>
       </details>
