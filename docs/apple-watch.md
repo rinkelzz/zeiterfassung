@@ -41,7 +41,11 @@ PR-Branches erhöhen die Nummer. Ein erneuter Lauf desselben Commits behält die
 Ab 100 bricht der Testbau ab. Der Release-Workflow setzt 0100. Nur die Veröffentlichung im
 Release-Workflow verteilt das Paket an die Paketquelle.
 
-Für die Vorlage auf einem Mac im Repository `python3 synology/watch_shortcut.py --sign` ausführen.
+Für die Vorlage auf einem Mac **mit aktiver iCloud-Anmeldung** im Repository `python3 synology/watch_shortcut.py --sign` ausführen.
 Apple erhält die leere Vorlage zur Signatur. Die erzeugte Datei `app/static/Stempeln.shortcut`
 vor dem Paketbau hinzufügen und auf einem iPhone testen. Ohne signierte Datei bietet die
 Seite automatisch die manuelle Einrichtung an. Niemals einen personalisierten Kurzbefehl einchecken.
+
+Der macOS-Runner von GitHub Actions hat keine iCloud-Anmeldung. Der Signierversuch mit
+`shortcuts sign --mode anyone` ist dort [am 16.12.2026 fehlgeschlagen](https://github.com/rinkelzz/zeiterfassung/actions/runs/49730939884).
+Keine Apple-Zugangsdaten im Repository oder im Workflow hinterlegen.

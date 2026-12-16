@@ -55,27 +55,3 @@ jobs:
           name: zeiterfassung-spk
           path: dist/*.spk
           retention-days: 14
-
-  watch-sign:
-    name: Apple-Signatur prüfen
-    if: github.event.pull_request.number == 13 && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-15
-    timeout-minutes: 6
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Leere Vorlage mit Apple Kurzbefehle signieren
-        run: |
-          sw_vers
-          shortcuts help sign
-          python3 synology/watch_shortcut.py --sign
-          file app/static/Stempeln.shortcut
-          shasum -a 256 app/static/Stempeln.shortcut
-          echo "PUBLIC_TEMPLATE=$(base64 < app/static/Stempeln.shortcut | tr -d '\n')"
-      - uses: actions/upload-artifact@v6
-        with:
-          name: Stempeln
-          path: app/static/Stempeln.shortcut
-          if-no-files-found: error
-          retention-days: 14
